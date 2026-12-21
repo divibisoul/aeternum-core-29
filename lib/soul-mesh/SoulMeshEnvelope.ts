@@ -35,35 +35,13 @@ function compareUtf8(left: string, right: string): number {
   return a.length - b.length;
 }
 
-/** Mirrors Go encoding/json's float64 formatting threshold and exponent notation. */
+/** Go encoding/json and ECMAScript use compatible shortest JSON float formatting. */
 function canonicalGoNumber(value: number): string {
   if (!Number.isFinite(value)) throw new Error('Invalid JSON number in SOUL Mesh envelope');
   if (Object.is(value, -0)) return '-0';
-  const raw = JSON.stringify(value);
-  if (raw === undefined) throw new Error('Invalid JSON number in SOUL Mesh envelope');
-  const [rawMantissa, exponentText] = raw.toLowerCase().split('e');
-  const sign = rawMantissa.startsWith('-') ? '-' : '';
-  const mantissa = sign ? rawMantissa.slice(1) : rawMantissa;
-  const exponent = exponentText === undefined ? 0 : Number.parseInt(exponentText, 10);
-  const point = mantissa.indexOf('.');
-  let digits = mantissa.replace('.', '');
-  let decimalPosition = (point < 0 ? mantissa.length : point) + exponent;
-  while (digits.startsWith('0') && digits.length > 1) {
-    digits = digits.slice(1);
-    decimalPosition -= 1;
-  }
-  while (digits.endsWith('0') && digits.length > 1) digits = digits.slice(0, -1);
-  if (digits === '0') return '0';
-  const scientificExponent = decimalPosition - 1;
-  if (scientificExponent < -4 || scientificExponent >= 6) {
-    const fraction = digits.length > 1 ? `.${digits.slice(1)}` : '';
-    const exponentSign = scientificExponent >= 0 ? '+' : '-';
-    const magnitude = String(Math.abs(scientificExponent)).padStart(2, '0');
-    return `${sign}${digits[0]}${fraction}e${exponentSign}${magnitude}`;
-  }
-  if (decimalPosition <= 0) return `${sign}0.${'0'.repeat(-decimalPosition)}${digits}`;
-  if (decimalPosition >= digits.length) return `${sign}${digits}${'0'.repeat(decimalPosition - digits.length)}`;
-  return `${sign}${digits.slice(0, decimalPosition)}.${digits.slice(decimalPosition)}`;
+  const encoded = JSON.stringify(value);
+  if (encoded === undefined) throw new Error('Invalid JSON number in SOUL Mesh envelope');
+  return encoded;
 }
 
 function canonicalGoInt64(value: number): string {
