@@ -19,6 +19,9 @@ test('N01 HMAC matches the N07 Go encoding/json golden vector', async () => {
     payload: {
       z: '<tag>&',
       a: { '10': 'ten', '2': 'two', line: '\u2028' },
+      floatLarge: 1e6,
+      floatSmall: 1e-6,
+      floatNegative: -1e-5,
     },
     operation: 'mesh.execute@1.0.0',
     metadata: { traceparent: '00-vector' },
