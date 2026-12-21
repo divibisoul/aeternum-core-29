@@ -1,41 +1,62 @@
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
+import { canonicalLegacyMeshResponse, canonicalModernMeshRequest } from './go-canonical-json.mjs';
 
 const secret = 'soul-lote3-n01-n02-hmac-test-secret';
 const port = 19127;
 const baseUrl = `http://127.0.0.1:${port}`;
 
-function canonical(message, nonce) {
-  return JSON.stringify({
-    protocol: message.protocol,
-    contractVersion: message.contractVersion,
-    id: message.id,
-    correlationId: message.correlationId,
-    source: message.source,
-    target: message.target,
-    kind: message.kind,
-    capability: message.capability ?? null,
-    payload: message.payload,
-    timestamp: message.timestamp,
-    transport: message.meta?.transport ?? null,
-    meta: message.meta ?? null,
-    nonce,
-  });
-}
+function assertGoCanonicalVectors() {
+  const vectorSecret = '01234567890123456789012345678901';
+  const nonce = 'modern-vector-nonce';
+  const message = {
+    protocol: 'soul-mesh/1',
+    contractVersion: '1.1.0',
+    id: 'modern-vector-1',
+    correlationId: 'modern-correlation',
+    source: 'N01',
+    target: 'N07',
+    kind: 'request',
+    capability: 'mesh.ping',
+    payload: {
+      z: '<tag>&',
+      a: { '10': 'ten', '2': 'two', line: '\u2028' },
+      floatLarge: 1e6,
+      floatSmall: 1e-6,
+      floatNegative: -1e-5,
+    },
+    timestamp: 1790000000000,
+    meta: { runtime: 'n01', transport: 'HTTP', encoding: 'json', version: '1.1.0', nonce },
+  };
+  const modern = crypto.createHmac('sha256', vectorSecret)
+    .update(canonicalModernMeshRequest(message, nonce), 'utf8').digest('hex');
+  if (modern !== 'b7ec3645a6ebd0304145e337c26f9ad1dcac9ebd544e535838b66d4ce75654c2') {
+    throw new Error('N01_GO_MODERN_HMAC_GOLDEN_VECTOR_FAILED');
+  }
 
-function responseCanonical(body, nonce) {
-  return JSON.stringify({
-    version: '1.0',
-    contractVersion: body.contractVersion,
-    messageId: body.id,
-    source: body.source,
-    target: body.target,
-    timestamp: body.timestamp,
-    nonce,
-    correlationId: body.correlationId,
-    type: body.kind === 'error' ? 'ERROR' : 'TASK_RESULT',
-    payload: { capability: body.capability ?? '', payload: body.payload ?? {} },
-  });
+  const responseNonce = 'legacy-vector-nonce';
+  const response = {
+    contractVersion: '1.1.0',
+    id: 'legacy-vector-response',
+    source: 'N07',
+    target: 'N01',
+    timestamp: 1790000000000,
+    correlationId: 'modern-correlation',
+    kind: 'response',
+    capability: 'mesh.ping',
+    payload: {
+      z: '<tag>&',
+      a: { '10': 'ten', '2': 'two', line: '\u2028' },
+      floatLarge: 1e6,
+      floatSmall: 1e-6,
+      floatNegative: -1e-5,
+    },
+  };
+  const legacy = crypto.createHmac('sha256', vectorSecret)
+    .update(canonicalLegacyMeshResponse(response, responseNonce), 'utf8').digest('hex');
+  if (legacy !== 'fe32fed7613fbb6a2b14257d86e2d393c436c1e60e1397de94ffab45483db46f') {
+    throw new Error('N01_GO_LEGACY_RESPONSE_GOLDEN_VECTOR_FAILED');
+  }
 }
 
 function makeMessage(correlationId = crypto.randomUUID()) {
@@ -49,7 +70,7 @@ function makeMessage(correlationId = crypto.randomUUID()) {
     target: 'N01',
     kind: 'request',
     capability: 'mesh.ping',
-    payload: { probe: 'n01-protocol-hmac' },
+    payload: { z: '<tag>&', a: { '10': 'ten', '2': 'two', line: '\u2028' }, floatLarge: 1e6, floatSmall: 1e-6, floatNegative: -1e-5 },
     timestamp: Date.now(),
     meta: {
       runtime: 'Eternium-',
@@ -61,7 +82,7 @@ function makeMessage(correlationId = crypto.randomUUID()) {
     },
   };
   message.nonce = nonce;
-  message.hmac = crypto.createHmac('sha256', secret).update(canonical(message, nonce), 'utf8').digest('hex');
+  message.hmac = crypto.createHmac('sha256', secret).update(canonicalModernMeshRequest(message, nonce), 'utf8').digest('hex');
   return { message, nonce };
 }
 
@@ -83,6 +104,7 @@ const child = spawn(process.execPath, ['scripts/soul-mesh-server.mjs'], {
 });
 
 try {
+  assertGoCanonicalVectors();
   await waitForServer();
 
   const { message, nonce } = makeMessage();
@@ -115,7 +137,7 @@ try {
 
   const expectedResponseHmac = crypto
     .createHmac('sha256', secret)
-    .update(responseCanonical(firstBody, responseNonce), 'utf8')
+    .update(canonicalLegacyMeshResponse(firstBody, responseNonce), 'utf8')
     .digest('hex');
 
   if (responseHmac !== expectedResponseHmac) {
