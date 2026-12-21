@@ -1,5 +1,6 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { canonicalLegacyMeshResponse, canonicalModernMeshRequest } from './go-canonical-json.mjs';
 import { createSuperGPU } from './soul-supergpu.mjs';
 import { inferInitialIntent } from './n01-byok-gemini.mjs';
 import { buildCognitiveDelegationPayload } from './n01-cognitive-delegation.mjs';
@@ -49,17 +50,8 @@ function readBody(req) { return new Promise((resolve,reject)=>{ let raw=''; req.
 function nonceCleanup(){ const now=Date.now(); for(const [n,t] of seenNonces) if(now-t>120_000) seenNonces.delete(n); }
 function canonical(e){ const {hmac,...unsigned}=e; return JSON.stringify(unsigned); }
 function hmacFor(e){ return crypto.createHmac('sha256',SECRET).update(canonical(e)).digest('hex'); }
-function canonicalProtocol(e,nonce){ return JSON.stringify({
-  protocol:e.protocol, contractVersion:e.contractVersion, id:e.id, correlationId:e.correlationId,
-  source:e.source, target:e.target, kind:e.kind, capability:e.capability??null, payload:e.payload,
-  timestamp:e.timestamp, transport:e.meta?.transport, meta:e.meta??null, nonce
-}); }
-function canonicalLegacyResponse(body,nonce){ return JSON.stringify({
-  version:'1.0', contractVersion:body.contractVersion, messageId:body.id, source:body.source,
-  target:body.target, timestamp:body.timestamp, nonce, correlationId:body.correlationId,
-  type:body.kind==='error'?'ERROR':'TASK_RESULT',
-  payload:{capability:body.capability??'',payload:body.payload??{}}
-}); }
+function canonicalProtocol(e,nonce){ return canonicalModernMeshRequest(e,nonce); }
+function canonicalLegacyResponse(body,nonce){ return canonicalLegacyMeshResponse(body,nonce); }
 function protocolHmacFor(body,nonce=body.nonce??body.meta?.nonce){ return crypto.createHmac('sha256',SECRET).update(canonicalProtocol(body,nonce),'utf8').digest('hex'); }
 function protocolResponse(body,nonce=body.nonce??body.meta?.nonce){ 
   if(!SECRET)return body;
