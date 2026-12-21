@@ -18,11 +18,94 @@ export interface SoulMeshEnvelope<T = unknown> {
   ttl?: number;
   hmac: string;
   payload: T;
+  operation?: string;
+  metadata?: Record<string, string>;
 }
 
 export interface EnvelopeValidationOptions { nowMs?: number; maxClockSkewMs?: number; seenNonces?: Set<string>; requireContractVersion?: boolean; }
 const encoder = new TextEncoder();
-function canonicalUnsignedEnvelope<T>(envelope: SoulMeshEnvelope<T>): string { return JSON.stringify({version:envelope.version,contractVersion:envelope.contractVersion,messageId:envelope.messageId,source:envelope.source,target:envelope.target,timestamp:envelope.timestamp,nonce:envelope.nonce,correlationId:envelope.correlationId,type:envelope.type,...(envelope.ttl===undefined?{}:{ttl:envelope.ttl}),payload:envelope.payload}); }
+
+function compareUtf8(left: string, right: string): number {
+  const a = encoder.encode(left);
+  const b = encoder.encode(right);
+  const length = Math.min(a.length, b.length);
+  for (let index = 0; index < length; index += 1) {
+    if (a[index] !== b[index]) return a[index] - b[index];
+  }
+  return a.length - b.length;
+}
+
+/** Go encoding/json uses strconv's 'g' formatting for float64 values. */
+function canonicalGoNumber(value: number): string {
+  if (!Number.isFinite(value)) throw new Error('Invalid JSON number in SOUL Mesh envelope');
+  if (Object.is(value, -0)) return '-0';
+  const raw = JSON.stringify(value);
+  if (raw === undefined) throw new Error('Invalid JSON number in SOUL Mesh envelope');
+  const [mantissa, exponentText] = raw.toLowerCase().split('e');
+  const exponent = exponentText === undefined ? 0 : Number.parseInt(exponentText, 10);
+  const point = mantissa.indexOf('.');
+  let digits = mantissa.replace('.', '');
+  let decimalPosition = (point < 0 ? mantissa.length : point) + exponent;
+  while (digits.startsWith('0') && digits.length > 1) {
+    digits = digits.slice(1);
+    decimalPosition -= 1;
+  }
+  while (digits.endsWith('0') && digits.length > 1) digits = digits.slice(0, -1);
+  if (digits === '0') return '0';
+  const scientificExponent = decimalPosition - 1;
+  if (scientificExponent < -4 || scientificExponent >= 6) {
+    const fraction = digits.length > 1 ? `.${digits.slice(1)}` : '';
+    const sign = scientificExponent >= 0 ? '+' : '-';
+    const magnitude = String(Math.abs(scientificExponent)).padStart(2, '0');
+    return `${digits[0]}${fraction}e${sign}${magnitude}`;
+  }
+  if (decimalPosition <= 0) return `0.${'0'.repeat(-decimalPosition)}${digits}`;
+  if (decimalPosition >= digits.length) return `${digits}${'0'.repeat(decimalPosition - digits.length)}`;
+  return `${digits.slice(0, decimalPosition)}.${digits.slice(decimalPosition)}`;
+}
+
+function canonicalGoValue(value: unknown): string {
+  if (value === null) return 'null';
+  if (typeof value === 'string') {
+    return JSON.stringify(value)
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026')
+      .replace(/\\u2028/g, '\\u2028')
+      .replace(/\\u2029/g, '\\u2029');
+  }
+  if (typeof value === 'number') return canonicalGoNumber(value);
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  if (Array.isArray(value)) return `[${value.map(canonicalGoValue).join(',')}]`;
+  if (typeof value === 'object' && value !== null) {
+    const record = value as Record<string, unknown>;
+    const keys = Object.keys(record).sort(compareUtf8);
+    return `{${keys.map(key => `${canonicalGoValue(key)}:${canonicalGoValue(record[key])}`).join(',')}}`;
+  }
+  throw new Error('Unsupported value in SOUL Mesh JSON envelope');
+}
+
+/** Reproduces N07 protocol.MeshEnvelope's Go struct order and encoding/json map rules. */
+function canonicalUnsignedEnvelope<T>(envelope: SoulMeshEnvelope<T>): string {
+  const fields: Array<readonly [string, unknown]> = [
+    ['version', envelope.version],
+    ['contractVersion', envelope.contractVersion],
+    ['messageId', envelope.messageId],
+    ['source', envelope.source],
+    ['target', envelope.target],
+    ['timestamp', envelope.timestamp],
+    ['nonce', envelope.nonce],
+    ['correlationId', envelope.correlationId],
+    ['type', envelope.type],
+  ];
+  if (envelope.ttl !== undefined) fields.push(['ttl', envelope.ttl]);
+  fields.push(['payload', envelope.payload]);
+  if (envelope.operation) fields.push(['operation', envelope.operation]);
+  if (envelope.metadata && Object.keys(envelope.metadata).length > 0) {
+    fields.push(['metadata', envelope.metadata]);
+  }
+  return `{${fields.map(([key, value]) => `${canonicalGoValue(key)}:${canonicalGoValue(value)}`).join(',')}}`;
+}
 function bytesToHex(bytes: ArrayBuffer): string { return [...new Uint8Array(bytes)].map(byte=>byte.toString(16).padStart(2,'0')).join(''); }
 function hexToBytes(hex: string): Uint8Array { if(!/^[0-9a-f]{64}$/i.test(hex)) throw new Error('Invalid HMAC-SHA256 value'); const bytes=new Uint8Array(hex.length/2); for(let i=0;i<bytes.length;i+=1) bytes[i]=Number.parseInt(hex.slice(i*2,i*2+2),16); return bytes; }
 async function importHmacKey(secret: Uint8Array): Promise<CryptoKey> { if(secret.byteLength<16) throw new Error('HMAC secret must contain at least 16 bytes'); return crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign','verify']); }
