@@ -66,6 +66,11 @@ function canonicalGoNumber(value: number): string {
   return `${sign}${digits.slice(0, decimalPosition)}.${digits.slice(decimalPosition)}`;
 }
 
+function canonicalGoInt64(value: number): string {
+  if (!Number.isSafeInteger(value)) throw new Error('N07 int64 field is outside JavaScript safe integer range');
+  return String(value);
+}
+
 function canonicalGoValue(value: unknown): string {
   if (value === null) return 'null';
   if (typeof value === 'string') {
@@ -106,7 +111,12 @@ function canonicalUnsignedEnvelope<T>(envelope: SoulMeshEnvelope<T>): string {
   if (envelope.metadata && Object.keys(envelope.metadata).length > 0) {
     fields.push(['metadata', envelope.metadata]);
   }
-  return `{${fields.map(([key, value]) => `${canonicalGoValue(key)}:${canonicalGoValue(value)}`).join(',')}}`;
+  return `{${fields.map(([key, value]) => {
+    const encoded = key === 'timestamp' || key === 'ttl'
+      ? canonicalGoInt64(value as number)
+      : canonicalGoValue(value);
+    return `${canonicalGoValue(key)}:${encoded}`;
+  }).join(',')}}`;
 }
 function bytesToHex(bytes: ArrayBuffer): string { return [...new Uint8Array(bytes)].map(byte=>byte.toString(16).padStart(2,'0')).join(''); }
 function hexToBytes(hex: string): Uint8Array { if(!/^[0-9a-f]{64}$/i.test(hex)) throw new Error('Invalid HMAC-SHA256 value'); const bytes=new Uint8Array(hex.length/2); for(let i=0;i<bytes.length;i+=1) bytes[i]=Number.parseInt(hex.slice(i*2,i*2+2),16); return bytes; }
