@@ -11,8 +11,8 @@ function goString(value) {
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026')
-    .replace(/\\u2028/g, '\\u2028')
-    .replace(/\\u2029/g, '\\u2029');
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
 }
 
 function goValue(value) {
@@ -23,23 +23,23 @@ function goValue(value) {
     return Object.is(value, -0) ? '-0' : JSON.stringify(value);
   }
   if (typeof value === 'boolean') return value ? 'true' : 'false';
-  if (Array.isArray(value)) return `[${value.map(item => item === undefined ? 'null' : goValue(item)).join(',')}]`;
+  if (Array.isArray(value)) return \`[\${value.map(item => item === undefined ? 'null' : goValue(item)).join(',')}]\`;
   if (typeof value === 'object') {
     const record = value;
     const keys = Object.keys(record).filter(key => record[key] !== undefined).sort(compareUtf8);
-    return `{${keys.map(key => `${goString(key)}:${goValue(record[key])}`).join(',')}}`;
+    return \`{\${keys.map(key => \`\${goString(key)}:\${goValue(record[key])}\`).join(',')}}\`;
   }
   throw new Error('N01_GO_JSON_VALUE_UNSUPPORTED');
 }
 
 function canonicalGoStruct(fields, int64Fields = []) {
-  return `{${fields.map(([key, value]) => {
+  return \`{\${fields.map(([key, value]) => {
     if (int64Fields.includes(key)) {
       if (!Number.isSafeInteger(value)) throw new Error('N01_GO_INT64_OUT_OF_RANGE');
-      return `${goString(key)}:${String(value)}`;
+      return \`\${goString(key)}:\${String(value)}\`;
     }
-    return `${goString(key)}:${goValue(value)}`;
-  }).join(',')}}`;
+    return \`\${goString(key)}:\${goValue(value)}\`;
+  }).join(',')}}\`;
 }
 
 export function canonicalModernMeshRequest(message, nonce) {
