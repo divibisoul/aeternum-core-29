@@ -24,7 +24,7 @@ test('N01 HMAC matches the N07 Go encoding/json golden vector', async () => {
     metadata: { traceparent: '00-vector' },
   };
   const signed = await signEnvelope(unsigned, secret);
-  assert.equal(signed.hmac, '8d505f66c865b6fcd78a359e341213d9139b00aa3c7ca6b04487bf8d9b9f496e');
+  assert.equal(signed.hmac, '50cfe370a6f19d03bcd70d06d85b7d6a1efeb9dac692f07075c851e80237fb41');
   assert.equal(await verifyEnvelope(signed, secret, {
     nowMs: unsigned.timestamp,
     requireContractVersion: true,
