@@ -1,0 +1,23 @@
+name: N01-N07 Go HMAC conformance
+
+on:
+  pull_request:
+    paths:
+      - 'lib/soul-mesh/SoulMeshEnvelope.ts'
+      - 'lib/soul-mesh/SoulMeshGoHmacConformance.test.ts'
+      - '.github/workflows/n01-n07-hmac-conformance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  go-hmac-golden-vectors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run N01-N07 Go HMAC golden vectors
+        run: node --experimental-strip-types --test lib/soul-mesh/SoulMeshGoHmacConformance.test.ts
