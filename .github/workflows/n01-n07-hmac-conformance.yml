@@ -9,6 +9,9 @@ on:
       - 'src/core/mesh/SoulMeshHttpTransport.ts'
       - 'src/core/mesh/SoulMeshHttpTransport.conformance.test.ts'
       - 'scripts/ts-extension-loader.mjs'
+      - 'scripts/go-canonical-json.mjs'
+      - 'scripts/soul-mesh-server.mjs'
+      - 'scripts/test-n01-protocol-hmac.mjs'
       - '.github/workflows/n01-n07-hmac-conformance.yml'
 
 permissions:
@@ -25,3 +28,5 @@ jobs:
           node-version: 22
       - name: Run N01-N07 Go HMAC golden vectors
         run: node --experimental-transform-types --loader ./scripts/ts-extension-loader.mjs --test lib/soul-mesh/SoulMeshGoHmacConformance.test.ts src/core/mesh/SoulMeshHttpTransport.conformance.test.ts
+      - name: Verify active N01 HTTP server request and response HMAC
+        run: node scripts/test-n01-protocol-hmac.mjs
