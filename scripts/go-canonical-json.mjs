@@ -7,7 +7,7 @@ function compareUtf8(left, right) {
 function goString(value) {
   const encoded = JSON.stringify(value);
   if (encoded === undefined) throw new Error('N01_GO_JSON_STRING_INVALID');
-  return encoded.replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\\u2028/g, '\\u2028').replace(/\\u2029/g, '\\u2029');
+  return encoded.replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(new RegExp(String.fromCharCode(0x2028), 'g'), '\\u2028').replace(new RegExp(String.fromCharCode(0x2029), 'g'), '\\u2029');
 }
 
 function goValue(value) {
