@@ -8,6 +8,7 @@ on:
       - 'src/core/mesh/GoCanonicalJson.ts'
       - 'src/core/mesh/SoulMeshHttpTransport.ts'
       - 'src/core/mesh/SoulMeshHttpTransport.conformance.test.ts'
+      - 'scripts/ts-extension-loader.mjs'
       - '.github/workflows/n01-n07-hmac-conformance.yml'
 
 permissions:
@@ -23,4 +24,4 @@ jobs:
         with:
           node-version: 22
       - name: Run N01-N07 Go HMAC golden vectors
-        run: node --experimental-strip-types --test lib/soul-mesh/SoulMeshGoHmacConformance.test.ts src/core/mesh/SoulMeshHttpTransport.conformance.test.ts
+        run: node --experimental-transform-types --loader ./scripts/ts-extension-loader.mjs --test lib/soul-mesh/SoulMeshGoHmacConformance.test.ts src/core/mesh/SoulMeshHttpTransport.conformance.test.ts
