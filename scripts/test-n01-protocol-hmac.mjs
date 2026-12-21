@@ -86,22 +86,30 @@ function makeMessage(correlationId = crypto.randomUUID()) {
   return { message, nonce };
 }
 
+let childStdout = '';
+let childStderr = '';
+let childExit = null;
+
 async function waitForServer() {
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {
+    if (childExit) throw new Error(`N01_PROTOCOL_HMAC_SERVER_EXITED:${JSON.stringify(childExit)}:${childStderr}`);
     try {
       const response = await fetch(`${baseUrl}/mesh/health`);
       if (response.ok) return;
     } catch {}
     await new Promise(resolve => setTimeout(resolve, 100));
   }
-  throw new Error('N01_PROTOCOL_HMAC_SERVER_START_TIMEOUT');
+  throw new Error(`N01_PROTOCOL_HMAC_SERVER_START_TIMEOUT:stdout=${childStdout}:stderr=${childStderr}`);
 }
 
 const child = spawn(process.execPath, ['scripts/soul-mesh-server.mjs'], {
   env: { ...process.env, SOUL_MESH_SECRET: secret, SOUL_MESH_N01_PORT: String(port), SOUL_MESH_N01_HOST: '127.0.0.1' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
+child.stdout.on('data', chunk => { childStdout += chunk.toString(); });
+child.stderr.on('data', chunk => { childStderr += chunk.toString(); });
+child.on('exit', (code, signal) => { childExit = { code, signal }; });
 
 try {
   assertGoCanonicalVectors();
