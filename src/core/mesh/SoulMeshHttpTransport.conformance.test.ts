@@ -56,7 +56,7 @@ test('N01 verifies the N07 Go-signed legacy response golden vector', () => {
     capability: 'mesh.ping',
     payload: {
       z: '<tag>&',
-      a: { '10': 'ten', '2': 'two', line: '\\u2028' },
+      a: { '10': 'ten', '2': 'two', line: '\u2028' },
       floatLarge: 1e6,
       floatSmall: 1e-6,
       floatNegative: -1e-5,
