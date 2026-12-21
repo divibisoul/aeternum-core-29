@@ -46,3 +46,21 @@ export function canonicalModernMeshRequest(message: {
     ['timestamp', message.timestamp], ['transport', message.meta?.transport ?? null], ['meta', message.meta ?? null], ['nonce', nonce],
   ], ['timestamp']);
 }
+
+export function canonicalLegacyMeshResponse(response: {
+  contractVersion: string; id: string; source: string; target: string; timestamp: number;
+  correlationId: string; kind: string; capability?: string; payload?: unknown;
+}, nonce: string): string {
+  return canonicalGoStruct([
+    ['version', '1.0'],
+    ['contractVersion', response.contractVersion],
+    ['messageId', response.id],
+    ['source', response.source],
+    ['target', response.target],
+    ['timestamp', response.timestamp],
+    ['nonce', nonce],
+    ['correlationId', response.correlationId],
+    ['type', response.kind === 'error' ? 'ERROR' : 'TASK_RESULT'],
+    ['payload', { capability: response.capability?.trim() ?? '', payload: response.payload ?? {} }],
+  ], ['timestamp']);
+}
