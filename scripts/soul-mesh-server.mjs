@@ -1,7 +1,6 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { canonicalLegacyMeshResponse, canonicalModernMeshRequest } from './go-canonical-json.mjs';
-import { canonicalLegacyMeshResponse, canonicalModernMeshRequest } from './go-canonical-json.mjs';
 import { createSuperGPU } from './soul-supergpu.mjs';
 import { inferInitialIntent } from './n01-byok-gemini.mjs';
 import { buildCognitiveDelegationPayload } from './n01-cognitive-delegation.mjs';
