@@ -35,13 +35,15 @@ function compareUtf8(left: string, right: string): number {
   return a.length - b.length;
 }
 
-/** Go encoding/json uses strconv's 'g' formatting for float64 values. */
+/** Mirrors Go encoding/json's float64 formatting threshold and exponent notation. */
 function canonicalGoNumber(value: number): string {
   if (!Number.isFinite(value)) throw new Error('Invalid JSON number in SOUL Mesh envelope');
   if (Object.is(value, -0)) return '-0';
   const raw = JSON.stringify(value);
   if (raw === undefined) throw new Error('Invalid JSON number in SOUL Mesh envelope');
-  const [mantissa, exponentText] = raw.toLowerCase().split('e');
+  const [rawMantissa, exponentText] = raw.toLowerCase().split('e');
+  const sign = rawMantissa.startsWith('-') ? '-' : '';
+  const mantissa = sign ? rawMantissa.slice(1) : rawMantissa;
   const exponent = exponentText === undefined ? 0 : Number.parseInt(exponentText, 10);
   const point = mantissa.indexOf('.');
   let digits = mantissa.replace('.', '');
@@ -55,13 +57,13 @@ function canonicalGoNumber(value: number): string {
   const scientificExponent = decimalPosition - 1;
   if (scientificExponent < -4 || scientificExponent >= 6) {
     const fraction = digits.length > 1 ? `.${digits.slice(1)}` : '';
-    const sign = scientificExponent >= 0 ? '+' : '-';
+    const exponentSign = scientificExponent >= 0 ? '+' : '-';
     const magnitude = String(Math.abs(scientificExponent)).padStart(2, '0');
-    return `${digits[0]}${fraction}e${sign}${magnitude}`;
+    return `${sign}${digits[0]}${fraction}e${exponentSign}${magnitude}`;
   }
-  if (decimalPosition <= 0) return `0.${'0'.repeat(-decimalPosition)}${digits}`;
-  if (decimalPosition >= digits.length) return `${digits}${'0'.repeat(decimalPosition - digits.length)}`;
-  return `${digits.slice(0, decimalPosition)}.${digits.slice(decimalPosition)}`;
+  if (decimalPosition <= 0) return `${sign}0.${'0'.repeat(-decimalPosition)}${digits}`;
+  if (decimalPosition >= digits.length) return `${sign}${digits}${'0'.repeat(decimalPosition - digits.length)}`;
+  return `${sign}${digits.slice(0, decimalPosition)}.${digits.slice(decimalPosition)}`;
 }
 
 function canonicalGoValue(value: unknown): string {
@@ -71,8 +73,8 @@ function canonicalGoValue(value: unknown): string {
       .replace(/</g, '\\u003c')
       .replace(/>/g, '\\u003e')
       .replace(/&/g, '\\u0026')
-      .replace(/\\u2028/g, '\\u2028')
-      .replace(/\\u2029/g, '\\u2029');
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
   }
   if (typeof value === 'number') return canonicalGoNumber(value);
   if (typeof value === 'boolean') return value ? 'true' : 'false';
