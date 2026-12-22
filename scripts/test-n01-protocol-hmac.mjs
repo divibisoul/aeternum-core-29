@@ -116,7 +116,7 @@ async function postToN01(message, nonce) {
 }
 
 const child = spawn(process.execPath, ['scripts/soul-mesh-server.mjs'], {
-  env: { ...process.env, SOUL_MESH_SECRET: secret, SOUL_MESH_N01_PORT: String(port), SOUL_MESH_N01_HOST: '127.0.0.1', SOUL_MESH_N07_URL: `http://127.0.0.1:${n07Port}` },
+  env: { ...process.env, SOUL_MESH_SECRET: '', SOUL_MESH_HMAC_SECRET: secret, SOUL_MESH_N01_PORT: String(port), SOUL_MESH_N01_HOST: '127.0.0.1', SOUL_MESH_N07_URL: `http://127.0.0.1:${n07Port}` },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 child.stdout.on('data', chunk => { childStdout += chunk.toString(); });
