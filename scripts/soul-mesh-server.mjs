@@ -55,7 +55,7 @@ function canonicalLegacyResponse(body,nonce){ return canonicalLegacyMeshResponse
 function protocolHmacFor(body,nonce=body.nonce??body.meta?.nonce){ return crypto.createHmac('sha256',SECRET).update(canonicalProtocol(body,nonce),'utf8').digest('hex'); }
 function protocolResponse(body,nonce=body.nonce??body.meta?.nonce){ 
   if(!SECRET)return body;
-  return {...body,nonce,hmac:crypto.createHmac('sha256',SECRET).update(canonicalLegacyResponse(body,nonce),'utf8').digest('hex')};
+  return {...body,nonce,hmac:crypto.createHmac('sha256',SECRET).update(canonicalModernMeshRequest(body,nonce),'utf8').digest('hex')};
 }
 function verifyProtocolEnvelope(e,req){
   if(!SECRET)return;
