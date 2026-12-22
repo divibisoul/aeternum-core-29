@@ -165,7 +165,7 @@ try {
     "const message = { protocol:'soul-mesh/1', contractVersion:'1.1.0', id:randomUUID(), correlationId, source:'N02', target:'N01', kind:'request', capability:'mesh.delegate', payload:{target:'N02',capability:'mesh.ping',payload:{memoryContext:[]}}, timestamp:Date.now(), meta:{runtime:'Eternium-',transport:'HTTP',encoding:'json',version:'1.1.0',nonce,traceId:correlationId} };",
     "message.nonce = nonce;",
     "message.hmac = createHmac('sha256', secret).update(canonicalModernMeshRequest(message, nonce), 'utf8').digest('hex');",
-    "const response = await fetch(process.env.SOUL_MESH_N01_URL + '/api/soul-mesh', { method:'POST', headers:{'content-type':'application/json','x-soul-mesh-nonce':nonce,'x-soul-mesh-hmac':message.hmac,'x-correlation-id':correlationId}, body:JSON.stringify(message), signal:AbortSignal.timeout(35000) });",
+    "const response = await fetch(process.env.SOUL_MESH_N01_URL, { method:'POST', headers:{'content-type':'application/json','x-soul-mesh-nonce':nonce,'x-soul-mesh-hmac':message.hmac,'x-correlation-id':correlationId}, body:JSON.stringify(message), signal:AbortSignal.timeout(35000) });",
     "const body = await response.json().catch(() => null);",
     "if (!response.ok || body?.source !== 'N02' || body?.target !== 'N01' || body?.correlationId !== correlationId || body?.capability !== 'mesh.ping' || body?.payload?.nucleus !== 'N02') throw new Error('N01_TO_N02_REAL_PROCESS_HMAC_FAILED: ' + response.status + ':' + JSON.stringify(body));",
     "const responseNonce = String(body.nonce ?? body.meta?.nonce ?? '');",
