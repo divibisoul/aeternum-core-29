@@ -91,7 +91,7 @@ try {
 
   const expectedResponseHmac = crypto
     .createHmac('sha256', secret)
-    .update(canonicalLegacyMeshResponse(firstBody, responseNonce), 'utf8')
+    .update(canonicalModernMeshRequest(firstBody, responseNonce), 'utf8')
     .digest('hex');
 
   if (responseHmac !== expectedResponseHmac) {
