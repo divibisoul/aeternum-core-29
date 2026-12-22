@@ -1,0 +1,58 @@
+name: N01-N02 Real Process E2E
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/soul-mesh-server.mjs'
+      - 'scripts/go-canonical-json.mjs'
+      - 'scripts/n01-n02-real-process-e2e.mjs'
+      - '.github/workflows/n01-n02-real-process-e2e.yml'
+      - 'api/**'
+      - 'src/core/mesh/**'
+      - 'lib/soul-mesh/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: n01-n02-real-process-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bidirectional-http-hmac:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout N01 candidate
+        uses: actions/checkout@v4
+        with:
+          path: n01
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install N01 runtime dependencies
+        working-directory: n01
+        run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+      - name: Checkout pinned N02 candidate
+        uses: actions/checkout@v4
+        with:
+          repository: divibisoul/Eternium-
+          ref: f30acb8703a4ba7621323ba2df707feb1b4a83b7
+          path: n02
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify exact N02 source pin
+        run: test "$(git -C n02 rev-parse HEAD)" = "f30acb8703a4ba7621323ba2df707feb1b4a83b7"
+      - name: Install N02 runtime dependencies
+        working-directory: n02
+        run: npm install --ignore-scripts --no-audit --no-fund --omit=dev
+      - name: Run N01 and N02 actual HTTP processes with bidirectional HMAC
+        working-directory: n01
+        env:
+          SOUL_N02_WORKDIR: ${{ github.workspace }}/n02
+          SOUL_TEST_N01_PORT: '18101'
+          SOUL_TEST_N02_PORT: '18102'
+        run: node scripts/n01-n02-real-process-e2e.mjs
