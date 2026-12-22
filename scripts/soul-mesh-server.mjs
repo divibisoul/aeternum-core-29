@@ -57,6 +57,36 @@ function protocolResponse(body,nonce=body.nonce??body.meta?.nonce){
   if(!SECRET)return body;
   return {...body,nonce,hmac:crypto.createHmac('sha256',SECRET).update(canonicalModernMeshRequest(body,nonce),'utf8').digest('hex')};
 }
+function verifyPeerResponse(target,request,body){
+  if(!SECRET)return;
+  if(!body||typeof body!=='object'||Array.isArray(body))throw new Error('MESH_PEER_RESPONSE_INVALID');
+  if(body.protocol!==PROTOCOL||body.contractVersion!==CONTRACT_VERSION
+    ||typeof body.id!=='string'||!body.id.trim()
+    ||body.source!==target||body.target!==request.source
+    ||body.correlationId!==request.correlationId
+    ||body.capability!==request.capability
+    ||!['response','error'].includes(body.kind)
+    ||!Number.isFinite(body.timestamp)||Math.abs(Date.now()-body.timestamp)>30_000) {
+    throw new Error('MESH_PEER_RESPONSE_IDENTITY_INVALID');
+  }
+  const nonce=String(body.nonce??body.meta?.nonce??'').trim();
+  const supplied=String(body.hmac??'').trim();
+  if(!/^[0-9a-f]{32}$/i.test(nonce)||!/^[0-9a-f]{64}$/i.test(supplied)) {
+    throw new Error('MESH_PEER_RESPONSE_HMAC_MISSING');
+  }
+  nonceCleanup();
+  const replayKey='peer-response:'+target+':'+nonce;
+  if(seenNonces.has(replayKey))throw new Error('MESH_PEER_RESPONSE_REPLAY');
+  const canonical=target==='N07'
+    ? canonicalLegacyMeshResponse(body,nonce)
+    : canonicalModernMeshRequest(body,nonce);
+  const expected=crypto.createHmac('sha256',SECRET).update(canonical,'utf8').digest();
+  const actual=Buffer.from(supplied,'hex');
+  if(actual.length!==expected.length||!crypto.timingSafeEqual(actual,expected)) {
+    throw new Error('MESH_PEER_RESPONSE_HMAC_INVALID');
+  }
+  seenNonces.set(replayKey,Date.now());
+}
 function verifyProtocolEnvelope(e,req){
   if(!SECRET)return;
   const nonce=String(req.headers['x-soul-mesh-nonce']||e.nonce||e.meta?.nonce||'').trim();
@@ -96,7 +126,9 @@ async function forward(target,message){ const peer=peers.get(target); if(!peer?.
     headers['x-soul-mesh-hmac']=protocolHmacFor(wire,nonce);
   }
   const response=await fetch(peer.url+'/api/soul-mesh',{method:'POST',headers,body:JSON.stringify(wire),signal:controller.signal,cache:'no-store'});
-  const body=await response.json().catch(()=>({})); if(!response.ok) throw new Error(`PEER_HTTP_${response.status}`);
+  const body=await response.json().catch(()=>({}));
+  verifyPeerResponse(target,wire,body);
+  if(!response.ok) throw new Error(`PEER_HTTP_${response.status}`);
   failures.set(target,0); peer.lastSeen=Date.now(); peer.status='healthy'; return body;
  }catch(error){ const count=(failures.get(target)||0)+1; failures.set(target,count); if(count>=5) circuitOpenUntil.set(target,Date.now()+60_000); throw error; } finally{ clearTimeout(timer); } }
 function bootstrapPeers(){ for(const id of PEER_IDS){ const endpoint=normalizeUrl(process.env[`SOUL_MESH_${id}_URL`]); if(endpoint) peers.set(id,{id,url:endpoint,capabilities:[],role:'independent-ai',lastSeen:Date.now(),status:'configured'}); } }
