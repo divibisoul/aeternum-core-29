@@ -39,15 +39,23 @@ let childExit = null;
 
 async function waitForServer() {
   const deadline = Date.now() + 10_000;
+  let lastHealth = 'no response';
   while (Date.now() < deadline) {
     if (childExit) throw new Error(`N01_PROTOCOL_HMAC_SERVER_EXITED:${JSON.stringify(childExit)}:${childStderr}`);
     try {
       const response = await fetch(`${baseUrl}/mesh/health`);
-      if (response.ok) return;
-    } catch {}
+      const health = await response.json().catch(() => null);
+      if (response.ok && health?.ok === true && health?.nucleus === 'N01'
+        && health?.protocol === 'soul-mesh/1' && health?.contractVersion === '1.1.0') {
+        return health;
+      }
+      lastHealth = `HTTP ${response.status}:${JSON.stringify(health)}`;
+    } catch (error) {
+      lastHealth = error instanceof Error ? error.message : String(error);
+    }
     await new Promise(resolve => setTimeout(resolve, 100));
   }
-  throw new Error(`N01_PROTOCOL_HMAC_SERVER_START_TIMEOUT:stdout=${childStdout}:stderr=${childStderr}`);
+  throw new Error(`N01_PROTOCOL_HMAC_SERVER_START_TIMEOUT:health=${lastHealth}:stdout=${childStdout}:stderr=${childStderr}`);
 }
 
 const child = spawn(process.execPath, ['scripts/soul-mesh-server.mjs'], {
