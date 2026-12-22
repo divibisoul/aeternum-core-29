@@ -40,12 +40,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: divibisoul/Eternium-
-          ref: 63f1b99f8040398d84baafcf82dff0514ebf73eb
+          ref: f30acb8703a4ba7621323ba2df707feb1b4a83b7
           path: n02
           fetch-depth: 1
           persist-credentials: false
       - name: Verify exact N02 source pin
-        run: test "$(git -C n02 rev-parse HEAD)" = "63f1b99f8040398d84baafcf82dff0514ebf73eb"
+        run: test "$(git -C n02 rev-parse HEAD)" = "f30acb8703a4ba7621323ba2df707feb1b4a83b7"
       - name: Install N02 runtime dependencies
         working-directory: n02
         run: npm install --ignore-scripts --no-audit --no-fund --omit=dev
