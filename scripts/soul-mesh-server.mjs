@@ -71,7 +71,7 @@ function verifyPeerResponse(target,request,body){
   }
   const nonce=String(body.nonce??body.meta?.nonce??'').trim();
   const supplied=String(body.hmac??'').trim();
-  if(!/^[0-9a-f]{32}$/i.test(nonce)||!/^[0-9a-f]{64}$/i.test(supplied)) {
+  if(!/^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(nonce)||!/^[0-9a-f]{64}$/i.test(supplied)) {
     throw new Error('MESH_PEER_RESPONSE_HMAC_MISSING');
   }
   nonceCleanup();
