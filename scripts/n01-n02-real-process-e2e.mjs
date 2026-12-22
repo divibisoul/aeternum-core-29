@@ -37,7 +37,7 @@ function start(name, cwd, args, env) {
 
 function assertRunning(name, child) {
   if (child.exitCode !== null || child.signalCode !== null) {
-    throw new Error(name + ' exited unexpectedly.\\n' + output.get(name));
+    throw new Error(name + ' exited unexpectedly.\n' + output.get(name));
   }
 }
 
@@ -59,7 +59,7 @@ async function waitFor(name, child, probe) {
     }
     await new Promise(resolveDelay => setTimeout(resolveDelay, 250));
   }
-  throw new Error(name + ' did not become ready: ' + last + '\\n' + output.get(name));
+  throw new Error(name + ' did not become ready: ' + last + '\n' + output.get(name));
 }
 
 function runN02Client(driver) {
@@ -76,12 +76,12 @@ function runN02Client(driver) {
     child.on('error', error => rejectPromise(new Error('N02 test client could not start: ' + error.message)));
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
-      rejectPromise(new Error('N02 test client timed out.\\n' + captured));
+      rejectPromise(new Error('N02 test client timed out.\n' + captured));
     }, 30000);
     child.on('exit', code => {
       clearTimeout(timer);
       if (code === 0) resolvePromise(captured);
-      else rejectPromise(new Error('N02 test client exited with ' + code + '.\\n' + captured));
+      else rejectPromise(new Error('N02 test client exited with ' + code + '.\n' + captured));
     });
   });
 }
@@ -146,12 +146,12 @@ try {
     "const expected = createHmac('sha256', secret).update(canonicalModernMeshRequest(body, responseNonce), 'utf8').digest();",
     "if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) throw new Error('N01_TO_N02_RESPONSE_HMAC_INVALID');",
     "console.log('N01_TO_N02_REAL_PROCESS_E2E_PASS ' + JSON.stringify({source:body.source,target:body.target,capability:body.capability,requestAuthentication:'HMAC-SHA256',responseAuthentication:'HMAC-SHA256',payload:body.payload}));",
-  ].join('\\n');
+  ].join('\n');
 
   const evidence = await runN02Client(driver);
   if (!evidence.includes('N02_TO_N01_REAL_PROCESS_E2E_PASS')
     || !evidence.includes('N01_TO_N02_REAL_PROCESS_E2E_PASS')) {
-    throw new Error('N01_N02_BIDIRECTIONAL_PASS_MARKERS_MISSING.\\n' + evidence);
+    throw new Error('N01_N02_BIDIRECTIONAL_PASS_MARKERS_MISSING.\n' + evidence);
   }
   console.log(JSON.stringify({
     system: 'SOUL',
