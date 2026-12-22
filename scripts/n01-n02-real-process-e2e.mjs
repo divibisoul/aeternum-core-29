@@ -147,6 +147,9 @@ try {
     "const direct = await sendTo('N01', 'mesh.ping', { probe: 'N02_TO_N01_REAL_PROCESS' }, 15000, 0);",
     "if (direct.kind !== 'response' || direct.source !== 'N01' || direct.target !== 'N02' || direct.payload?.ok !== true || direct.payload?.nucleus !== 'N01') throw new Error('N02_TO_N01_REAL_PROCESS_HMAC_FAILED: ' + JSON.stringify(direct));",
     "console.log('N02_TO_N01_REAL_PROCESS_E2E_PASS ' + JSON.stringify({source:direct.source,target:direct.target,capability:direct.capability,authentication:'HMAC-SHA256',payload:direct.payload}));",
+    "const directHealth = await sendTo('N01', 'mesh.health', { probe: 'N02_TO_N01_SIGNED_HEALTH' }, 15000, 0);",
+    "if (directHealth.kind !== 'response' || directHealth.source !== 'N01' || directHealth.target !== 'N02' || directHealth.payload?.ok !== true || directHealth.payload?.status !== 'online') throw new Error('N02_TO_N01_SIGNED_HEALTH_FAILED: ' + JSON.stringify(directHealth));",
+    "console.log('N02_TO_N01_SIGNED_HEALTH_PASS ' + JSON.stringify({source:directHealth.source,target:directHealth.target,capability:directHealth.capability,requestAuthentication:'HMAC-SHA256',responseAuthentication:'HMAC-SHA256',payload:directHealth.payload}));",
     "const n02ProbeNonce = randomUUID().replaceAll('-', '').padEnd(32, '0').slice(0, 32);",
     "const n02ProbeCorrelation = randomUUID();",
     "const n02Probe = { protocol:'soul-mesh/1', contractVersion:'1.1.0', id:randomUUID(), correlationId:n02ProbeCorrelation, source:'N01', target:'N02', kind:'request', capability:'mesh.ping', payload:{probe:'N01_TO_N02_DIRECT'}, timestamp:Date.now(), meta:{runtime:'aeternum-core-29',transport:'HTTP',encoding:'json',version:'1.1.0',nonce:n02ProbeNonce,traceId:n02ProbeCorrelation} };",
@@ -160,6 +163,19 @@ try {
     "const n02ResponseSupplied = Buffer.from(String(n02DirectBody.hmac ?? ''), 'hex');",
     "if (n02ResponseSupplied.length !== n02ResponseExpected.length || !timingSafeEqual(n02ResponseSupplied, n02ResponseExpected)) throw new Error('N02_DIRECT_RESPONSE_HMAC_INVALID');",
     "console.log('N01_TO_N02_DIRECT_HTTP_PROBE_PASS ' + JSON.stringify({source:n02DirectBody.source,target:n02DirectBody.target,capability:n02DirectBody.capability}));",
+    "const n02HealthNonce = randomUUID().replaceAll('-', '').padEnd(32, '0').slice(0, 32);",
+    "const n02HealthCorrelation = randomUUID();",
+    "const n02HealthProbe = { protocol:'soul-mesh/1', contractVersion:'1.1.0', id:randomUUID(), correlationId:n02HealthCorrelation, source:'N01', target:'N02', kind:'request', capability:'mesh.health', payload:{probe:'N01_TO_N02_SIGNED_HEALTH'}, timestamp:Date.now(), meta:{runtime:'aeternum-core-29',transport:'HTTP',encoding:'json',version:'1.1.0',nonce:n02HealthNonce,traceId:n02HealthCorrelation} };",
+    "n02HealthProbe.nonce = n02HealthNonce;",
+    "n02HealthProbe.hmac = createHmac('sha256', secret).update(canonicalModernMeshRequest(n02HealthProbe, n02HealthNonce), 'utf8').digest('hex');",
+    "const n02HealthResponse = await fetch(process.env.SOUL_MESH_N02_URL + '/api/soul-mesh', { method:'POST', headers:{'content-type':'application/json','x-soul-mesh-nonce':n02HealthNonce,'x-soul-mesh-hmac':n02HealthProbe.hmac,'x-soul-correlation-id':n02HealthCorrelation}, body:JSON.stringify(n02HealthProbe), signal:AbortSignal.timeout(12000) });",
+    "const n02HealthBody = await n02HealthResponse.json().catch(() => null);",
+    "if (!n02HealthResponse.ok || n02HealthBody?.source !== 'N02' || n02HealthBody?.target !== 'N01' || n02HealthBody?.correlationId !== n02HealthCorrelation || n02HealthBody?.payload?.ok !== true || n02HealthBody?.payload?.status !== 'online') throw new Error('N01_TO_N02_SIGNED_HEALTH_FAILED: ' + n02HealthResponse.status + ':' + JSON.stringify(n02HealthBody));",
+    "const n02HealthResponseNonce = String(n02HealthBody.nonce ?? n02HealthBody.meta?.nonce ?? '');",
+    "const n02HealthResponseExpected = createHmac('sha256', secret).update(canonicalModernMeshRequest(n02HealthBody, n02HealthResponseNonce), 'utf8').digest();",
+    "const n02HealthResponseSupplied = Buffer.from(String(n02HealthBody.hmac ?? ''), 'hex');",
+    "if (n02HealthResponseSupplied.length !== n02HealthResponseExpected.length || !timingSafeEqual(n02HealthResponseSupplied, n02HealthResponseExpected)) throw new Error('N02_SIGNED_HEALTH_RESPONSE_HMAC_INVALID');",
+    "console.log('N01_TO_N02_SIGNED_HEALTH_PASS ' + JSON.stringify({source:n02HealthBody.source,target:n02HealthBody.target,capability:n02HealthBody.capability,requestAuthentication:'HMAC-SHA256',responseAuthentication:'HMAC-SHA256',payload:n02HealthBody.payload}));",
     "const nonce = randomUUID().replaceAll('-', '').padEnd(32, '0').slice(0, 32);",
     "const correlationId = randomUUID();",
     "const message = { protocol:'soul-mesh/1', contractVersion:'1.1.0', id:randomUUID(), correlationId, source:'N02', target:'N01', kind:'request', capability:'mesh.delegate', payload:{target:'N02',capability:'mesh.ping',payload:{memoryContext:[]}}, timestamp:Date.now(), meta:{runtime:'Eternium-',transport:'HTTP',encoding:'json',version:'1.1.0',nonce,traceId:correlationId} };",
@@ -177,7 +193,9 @@ try {
 
   const evidence = await runN02Client(driver);
   if (!evidence.includes('N02_TO_N01_REAL_PROCESS_E2E_PASS')
+    || !evidence.includes('N02_TO_N01_SIGNED_HEALTH_PASS')
     || !evidence.includes('N01_TO_N02_DIRECT_HTTP_PROBE_PASS')
+    || !evidence.includes('N01_TO_N02_SIGNED_HEALTH_PASS')
     || !evidence.includes('N01_TO_N02_REAL_PROCESS_E2E_PASS')) {
     throw new Error('N01_N02_BIDIRECTIONAL_PASS_MARKERS_MISSING.\n' + evidence);
   }
