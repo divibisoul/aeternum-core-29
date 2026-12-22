@@ -9,7 +9,7 @@ const n07Port = 19128;
 const baseUrl = `http://127.0.0.1:${port}`;
 let tamperNextN07Response = false;
 
-function makeMessage(correlationId = crypto.randomUUID(), capability = 'mesh.ping', payload = {}) {
+function makeMessage(correlationId = crypto.randomUUID(), capability = 'mesh.ping', payload = { z: '<tag>&', a: { '10': 'ten', '2': 'two', line: '\\u2028' }, floatLarge: 1e6, floatSmall: 1e-6, floatNegative: -1e-5 }) {
   const nonce = crypto.randomUUID().replaceAll('-', '').padEnd(32, '0').slice(0, 32);
   const message = {
     protocol: 'soul-mesh/1',
