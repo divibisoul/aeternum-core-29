@@ -173,7 +173,7 @@ try {
     throw new Error(`N01_PROTOCOL_HMAC_REPLAY_NOT_REJECTED:${replay.status}:${JSON.stringify(replayBody)}`);
   }
 
-  const delegated = makeMessage(crypto.randomUUID(), 'mesh.delegate', {
+  const { message: delegated } = makeMessage(crypto.randomUUID(), 'mesh.delegate', {
     target: 'N07', capability: 'mesh.ping', payload: { memoryContext: [] },
   });
   const delegatedResponse = await postToN01(delegated, delegated.nonce);
@@ -190,7 +190,7 @@ try {
   if (delegatedBody.hmac !== legacyExpected) throw new Error('N01_N07_LEGACY_RESPONSE_SIGNATURE_NOT_PRESERVED');
 
   tamperNextN07Response = true;
-  const tamperedDelegate = makeMessage(crypto.randomUUID(), 'mesh.delegate', {
+  const { message: tamperedDelegate } = makeMessage(crypto.randomUUID(), 'mesh.delegate', {
     target: 'N07', capability: 'mesh.ping', payload: { memoryContext: [] },
   });
   const tamperedResponse = await postToN01(tamperedDelegate, tamperedDelegate.nonce);
