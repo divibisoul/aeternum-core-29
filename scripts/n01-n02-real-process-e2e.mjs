@@ -147,12 +147,25 @@ try {
     "const direct = await sendTo('N01', 'mesh.ping', { probe: 'N02_TO_N01_REAL_PROCESS' }, 15000, 0);",
     "if (direct.kind !== 'response' || direct.source !== 'N01' || direct.target !== 'N02' || direct.payload?.ok !== true || direct.payload?.nucleus !== 'N01') throw new Error('N02_TO_N01_REAL_PROCESS_HMAC_FAILED: ' + JSON.stringify(direct));",
     "console.log('N02_TO_N01_REAL_PROCESS_E2E_PASS ' + JSON.stringify({source:direct.source,target:direct.target,capability:direct.capability,authentication:'HMAC-SHA256',payload:direct.payload}));",
+    "const n02ProbeNonce = randomUUID().replaceAll('-', '').padEnd(32, '0').slice(0, 32);",
+    "const n02ProbeCorrelation = randomUUID();",
+    "const n02Probe = { protocol:'soul-mesh/1', contractVersion:'1.1.0', id:randomUUID(), correlationId:n02ProbeCorrelation, source:'N01', target:'N02', kind:'request', capability:'mesh.ping', payload:{probe:'N01_TO_N02_DIRECT'}, timestamp:Date.now(), meta:{runtime:'aeternum-core-29',transport:'HTTP',encoding:'json',version:'1.1.0',nonce:n02ProbeNonce,traceId:n02ProbeCorrelation} };",
+    "n02Probe.nonce = n02ProbeNonce;",
+    "n02Probe.hmac = createHmac('sha256', secret).update(canonicalModernMeshRequest(n02Probe, n02ProbeNonce), 'utf8').digest('hex');",
+    "const n02DirectResponse = await fetch(process.env.SOUL_MESH_N02_URL + '/api/soul-mesh', { method:'POST', headers:{'content-type':'application/json','x-soul-mesh-nonce':n02ProbeNonce,'x-soul-mesh-hmac':n02Probe.hmac,'x-soul-correlation-id':n02ProbeCorrelation}, body:JSON.stringify(n02Probe), signal:AbortSignal.timeout(12000) });",
+    "const n02DirectBody = await n02DirectResponse.json().catch(() => null);",
+    "if (!n02DirectResponse.ok || n02DirectBody?.source !== 'N02' || n02DirectBody?.target !== 'N01' || n02DirectBody?.correlationId !== n02ProbeCorrelation || n02DirectBody?.payload?.nucleus !== 'N02') throw new Error('N01_DIRECT_TO_N02_HTTP_PROBE_FAILED: ' + n02DirectResponse.status + ':' + JSON.stringify(n02DirectBody));",
+    "const n02ResponseNonce = String(n02DirectBody.nonce ?? n02DirectBody.meta?.nonce ?? '');",
+    "const n02ResponseExpected = createHmac('sha256', secret).update(canonicalModernMeshRequest(n02DirectBody, n02ResponseNonce), 'utf8').digest();",
+    "const n02ResponseSupplied = Buffer.from(String(n02DirectBody.hmac ?? ''), 'hex');",
+    "if (n02ResponseSupplied.length !== n02ResponseExpected.length || !timingSafeEqual(n02ResponseSupplied, n02ResponseExpected)) throw new Error('N02_DIRECT_RESPONSE_HMAC_INVALID');",
+    "console.log('N01_TO_N02_DIRECT_HTTP_PROBE_PASS ' + JSON.stringify({source:n02DirectBody.source,target:n02DirectBody.target,capability:n02DirectBody.capability}));",
     "const nonce = randomUUID().replaceAll('-', '').padEnd(32, '0').slice(0, 32);",
     "const correlationId = randomUUID();",
     "const message = { protocol:'soul-mesh/1', contractVersion:'1.1.0', id:randomUUID(), correlationId, source:'N02', target:'N01', kind:'request', capability:'mesh.delegate', payload:{target:'N02',capability:'mesh.ping',payload:{memoryContext:[]}}, timestamp:Date.now(), meta:{runtime:'Eternium-',transport:'HTTP',encoding:'json',version:'1.1.0',nonce,traceId:correlationId} };",
     "message.nonce = nonce;",
     "message.hmac = createHmac('sha256', secret).update(canonicalModernMeshRequest(message, nonce), 'utf8').digest('hex');",
-    "const response = await fetch(process.env.SOUL_MESH_N01_URL + '/api/soul-mesh', { method:'POST', headers:{'content-type':'application/json','x-soul-mesh-nonce':nonce,'x-soul-mesh-hmac':message.hmac,'x-correlation-id':correlationId}, body:JSON.stringify(message), signal:AbortSignal.timeout(12000) });",
+    "const response = await fetch(process.env.SOUL_MESH_N01_URL + '/api/soul-mesh', { method:'POST', headers:{'content-type':'application/json','x-soul-mesh-nonce':nonce,'x-soul-mesh-hmac':message.hmac,'x-correlation-id':correlationId}, body:JSON.stringify(message), signal:AbortSignal.timeout(35000) });",
     "const body = await response.json().catch(() => null);",
     "if (!response.ok || body?.source !== 'N02' || body?.target !== 'N01' || body?.correlationId !== correlationId || body?.capability !== 'mesh.ping' || body?.payload?.nucleus !== 'N02') throw new Error('N01_TO_N02_REAL_PROCESS_HMAC_FAILED: ' + response.status + ':' + JSON.stringify(body));",
     "const responseNonce = String(body.nonce ?? body.meta?.nonce ?? '');",
@@ -164,6 +177,7 @@ try {
 
   const evidence = await runN02Client(driver);
   if (!evidence.includes('N02_TO_N01_REAL_PROCESS_E2E_PASS')
+    || !evidence.includes('N01_TO_N02_DIRECT_HTTP_PROBE_PASS')
     || !evidence.includes('N01_TO_N02_REAL_PROCESS_E2E_PASS')) {
     throw new Error('N01_N02_BIDIRECTIONAL_PASS_MARKERS_MISSING.\n' + evidence);
   }
