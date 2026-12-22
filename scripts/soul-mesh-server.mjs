@@ -9,7 +9,7 @@ import { N01_RESIDENT_AGENT } from './soul-resident-agent.mjs';
 
 const PORT = Number(process.env.SOUL_MESH_N01_PORT || process.env.PORT || 8080);
 const HOST = process.env.SOUL_MESH_N01_HOST || '0.0.0.0';
-const SECRET = process.env.SOUL_MESH_SECRET || '';
+const SECRET = process.env.SOUL_MESH_SECRET || process.env.SOUL_MESH_HMAC_SECRET || '';
 const VERSION = '1.0';
 const PROTOCOL = 'soul-mesh/1';
 const CONTRACT_VERSION = '1.1.0';
@@ -119,7 +119,7 @@ function localFusionSnapshot(){ return {system:'SOUL',fusionVersion:FUSION_VERSI
 function resolveOwner(capability){ if(capability==='inference.intent') return 'N01'; if(capability?.startsWith('clareira.')) return 'N01'; for(const peer of peers.values()) if(Array.isArray(peer.capabilities)&&peer.capabilities.includes(capability)) return peer.id; if(capability?.startsWith('inference.')||capability?.startsWith('conversation.')) return 'N02'; if(capability?.startsWith('audio.')||capability?.startsWith('speech.')||capability?.startsWith('multimodal.')) return 'N03'; if(capability?.startsWith('document.')||capability?.startsWith('tool:')||capability?.startsWith('tool.')||capability?.startsWith('artifact.')) return 'N04'; if(capability?.startsWith('orchestration.')||capability?.startsWith('dispatch.')) return 'N05'; if(capability?.startsWith('pilot.')||capability?.startsWith('cognitive.')||capability?.startsWith('support.')) return 'N06'; return null; }
 function resolveCapability(capability){ if(typeof capability!=='string'||!capability.trim()) throw new Error('CAPABILITY_REQUIRED'); if(capability.startsWith('sara.')) return {capability,owner:null,provider:'SARA',available:capability==='sara.health'?saraHealthConfigured():saraConfigured(),transport:'HTTP',nativeOwnership:false}; const owner=resolveOwner(capability); if(!owner) return {capability,owner:null,available:false,transport:null}; return {capability,owner,available:owner===SELF||Boolean(peers.get(owner)?.url),transport:owner===SELF?'IN_PROCESS':'REMOTE_MESH',nativeOwnership:true}; }
 async function forward(target,message){ const peer=peers.get(target); if(!peer?.url) throw new Error(`PEER_NOT_DISCOVERED:${target}`); const until=circuitOpenUntil.get(target)||0; if(until>Date.now()) throw new Error(`PEER_CIRCUIT_OPEN:${target}`); const controller=new AbortController(); const timer=setTimeout(()=>controller.abort(),30_000); try{
-  const wire={...message,meta:{...(message.meta||{})}};
+  const wire={...message,contractVersion:message.contractVersion??CONTRACT_VERSION,meta:{runtime:'aeternum-core-29',transport:'HTTP',encoding:'json',version:CONTRACT_VERSION,traceId:message.correlationId,...(message.meta||{})}};
   const headers={'content-type':'application/json','x-correlation-id':message.correlationId};
   if(SECRET){
     const nonce=crypto.randomUUID().replaceAll('-','').padEnd(32,'0').slice(0,32);
