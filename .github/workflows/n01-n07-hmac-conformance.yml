@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 22
       - name: Install server runtime dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
       - name: Run N01-N07 Go HMAC golden vectors
         run: node --experimental-transform-types --loader ./scripts/ts-extension-loader.mjs --test lib/soul-mesh/SoulMeshGoHmacConformance.test.ts src/core/mesh/SoulMeshHttpTransport.conformance.test.ts
       - name: Verify active N01 HTTP server request and response HMAC
