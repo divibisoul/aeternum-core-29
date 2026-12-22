@@ -18,7 +18,7 @@ const baseEnv = {
   NODE_ENV: 'production',
   SOUL_MESH_HMAC_SECRET: secret,
   SOUL_MESH_SECRET: secret,
-  SOUL_MESH_N01_URL: n01Url,
+  SOUL_MESH_N01_URL: n01Url + '/api/soul-mesh',
   SOUL_MESH_N02_URL: n02Url,
 };
 const children = [];
@@ -136,7 +136,7 @@ try {
     "const probeMessage = { protocol:'soul-mesh/1', contractVersion:'1.1.0', id:randomUUID(), correlationId:probeCorrelation, source:'N02', target:'N01', kind:'request', capability:'mesh.ping', payload:{probe:'N02_DIRECT_TO_N01'}, timestamp:Date.now(), meta:{runtime:'Eternium-',transport:'HTTP',encoding:'json',version:'1.1.0',nonce:probeNonce,traceId:probeCorrelation} };",
     "probeMessage.nonce = probeNonce;",
     "probeMessage.hmac = createHmac('sha256', secret).update(canonicalModernMeshRequest(probeMessage, probeNonce), 'utf8').digest('hex');",
-    "const probeResponse = await fetch(process.env.SOUL_MESH_N01_URL + '/api/soul-mesh', { method:'POST', headers:{'content-type':'application/json','x-soul-mesh-nonce':probeNonce,'x-soul-mesh-hmac':probeMessage.hmac,'x-correlation-id':probeCorrelation}, body:JSON.stringify(probeMessage), signal:AbortSignal.timeout(12000) });",
+    "const probeResponse = await fetch(process.env.SOUL_MESH_N01_URL, { method:'POST', headers:{'content-type':'application/json','x-soul-mesh-nonce':probeNonce,'x-soul-mesh-hmac':probeMessage.hmac,'x-correlation-id':probeCorrelation}, body:JSON.stringify(probeMessage), signal:AbortSignal.timeout(12000) });",
     "const probeBody = await probeResponse.json().catch(() => null);",
     "if (!probeResponse.ok || probeBody?.source !== 'N01' || probeBody?.target !== 'N02' || probeBody?.correlationId !== probeCorrelation || probeBody?.payload?.nucleus !== 'N01') throw new Error('N01_DIRECT_HTTP_HMAC_PROBE_FAILED: ' + probeResponse.status + ':' + JSON.stringify(probeBody));",
     "const probeResponseNonce = String(probeBody.nonce ?? probeBody.meta?.nonce ?? '');",
