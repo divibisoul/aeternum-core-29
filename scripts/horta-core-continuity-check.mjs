@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
-const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 try {
   const { HortaCore } = await server.ssrLoadModule('/src/core/hortaCore.ts');
   const { EventBus } = await server.ssrLoadModule('/src/core/EventBus.ts');
