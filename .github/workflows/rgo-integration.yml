@@ -5,6 +5,15 @@ concurrency:
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '__tests__/rgo.spec.ts'
+      - 'src/core/rgo/**'
+      - 'src/core/mesh/SoulMeshRuntime.ts'
+      - 'src/core/mesh/SoulMeshCapabilities.ts'
+      - 'lib/aeternum/HortaCore.ts'
+      - 'lib/aeternum/RecoveredAeternumHortaBridge.ts'
+      - '.github/workflows/rgo-integration.yml'
 
 jobs:
   verify:

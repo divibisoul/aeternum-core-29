@@ -11,7 +11,7 @@ import { ProcessorHealthRegistry } from '../fusion/ProcessorHealthRegistry';
 import { ProcessorRuntime } from '../fusion/ProcessorRuntime';
 import { HortaCoreContinuityBridge } from '../HortaCoreContinuityBridge';
 import { HortaCoreMeshBridge } from './HortaCoreMeshBridge';
-import { storeRgoStageInHortaCore, type RgoStagePayload } from '../rgo/RgoHortaCore';
+import { createRgoHortaCoreReceipt, storeRgoStageInHortaCore, type RgoStagePayload } from '../rgo/RgoHortaCore';
 import { createSupabaseVectorMemory } from '../../soul-fusion/SupabaseVectorMemory';
 import { recoveredAeternumCapabilityBridge } from '../../../lib/aeternum/RecoveredAeternumCapabilityBridge';
 import { runLettaCode, type LettaRequest } from './LettaCodeAdapter';
@@ -62,9 +62,15 @@ export function startSoulMeshRuntime(): () => void {
       }
 
       if (message.capability === 'rgo.hortacore.store') {
-        const stage = message.payload as RgoStagePayload;
+        const input = message.payload as RgoStagePayload;
+        const stage: RgoStagePayload = {
+          ...input,
+          correlation_id: input?.correlation_id ?? message.correlationId,
+          trace_id: input?.trace_id ?? message.meta?.traceId ?? message.correlationId,
+          source: input?.source ?? message.source,
+        };
         const stored = storeRgoStageInHortaCore(stage);
-        return { nucleus: 'N01', capability: message.capability, ...stored, persisted: true, timestamp: Date.now() };
+        return { nucleus: 'N01', capability: message.capability, ...createRgoHortaCoreReceipt(stored) };
       }
 
 
