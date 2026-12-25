@@ -43,7 +43,7 @@ export class HortaCore {
   private readonly observers = new Map<string, ObserverCallback[]>();
   private readonly allObservers = new Set<(change: HortaChange) => void>();
   private readonly changeLog: HortaChange[] = [];
-  private readonly maxLog = 1000;
+  private readonly maxLog = 2000;
   private readonly vessels = new Map<string, HortaVessel>();
   private readonly activePulses = new Map<string, HortaVascularPulse>();
   private readonly completedFlowLog: Array<{pulse:HortaVascularPulse;outcome:HortaVascularOutcome;durationMs:number;error?:string}> = [];
