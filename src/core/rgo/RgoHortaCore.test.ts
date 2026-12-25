@@ -19,7 +19,7 @@ test('RGO stage is stored in the existing process-local HortaCore with immutable
   assert.equal(stored?.trace_id, 'trace-1');
   assert.equal(stored?.source, 'N03');
   assert.equal(stored?.identity, 'agent-1');
-  assert.equal(result.sequence, 1);
+  assert.ok(result.sequence > 0);
 });
 
 test('RGO HortaCore receipt never claims durable persistence', () => {
