@@ -5,6 +5,19 @@ concurrency:
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'lib/aeternum/HortaCore.ts'
+      - 'lib/aeternum/RecoveredAeternumHortaBridge.ts'
+      - 'lib/aeternum/RecoveredAeternumRuntime.ts'
+      - 'src/core/hortaCore.ts'
+      - 'src/core/HortaCoreContinuityBridge.ts'
+      - 'src/core/mesh/SoulMeshRuntime.ts'
+      - 'src/core/rgo/**'
+      - 'scripts/horta-core-continuity-check.mjs'
+      - 'src/core/hortaCore.fusion.test.ts'
+      - 'lib/aeternum/RecoveredAeternumHortaBridge.test.ts'
+      - '.github/workflows/horta-core-continuity.yml'
 
 permissions:
   contents: read
@@ -19,4 +32,6 @@ jobs:
         with:
           node-version: 22
       - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx --yes tsx --test src/core/hortaCore.fusion.test.ts lib/aeternum/RecoveredAeternumHortaBridge.test.ts src/core/rgo/RgoHortaCore.test.ts
       - run: node scripts/horta-core-continuity-check.mjs
+      - run: npm run build
