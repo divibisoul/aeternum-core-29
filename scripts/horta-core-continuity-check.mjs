@@ -7,6 +7,12 @@ try {
   const { EventBus } = await server.ssrLoadModule('/src/core/EventBus.ts');
   const { ProcessorHealthRegistry } = await server.ssrLoadModule('/src/core/fusion/ProcessorHealthRegistry.ts');
   const { HortaCoreContinuityBridge } = await server.ssrLoadModule('/src/core/HortaCoreContinuityBridge.ts');
+  const { hortaCore: canonicalHortaCore } = await server.ssrLoadModule('/src/core/hortaCore.ts');
+  const { recoveredAeternumRuntime } = await server.ssrLoadModule('/lib/aeternum/RecoveredAeternumRuntime.ts');
+
+  const recoveredStatus = recoveredAeternumRuntime.boot();
+  assert.equal(recoveredStatus.bridgeMode, 'SHARED_AUTHORITY');
+  assert.equal(recoveredAeternumRuntime.getSources().horta.isBackedBy(canonicalHortaCore), true);
 
   const state = new HortaCore();
   const registry = new ProcessorHealthRegistry({ now: () => 1000 });
@@ -67,6 +73,7 @@ try {
     hortaSequence: second.sequence,
     processorState: health?.effectiveState,
     aggregateProcessors: aggregate?.total,
+    recoveredHortaMode: recoveredStatus.bridgeMode,
   }, null, 2));
 } finally {
   await server.close();
