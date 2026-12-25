@@ -60,9 +60,11 @@ export class AeternumHortaCore {
 
   observe(
     key: string,
-    observer: (value: unknown, change: HortaChange) => void,
+    observer: (value: unknown, change: HortaChange) => void | Promise<void>,
   ): () => void {
-    return this.core.observe(key, observer);
+    return this.core.observe(key, (value, change) => {
+      void Promise.resolve(observer(value, change));
+    });
   }
 
   observeAll(observer: (change: HortaChange) => void): () => void {
