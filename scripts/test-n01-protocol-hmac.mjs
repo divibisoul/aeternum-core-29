@@ -24,18 +24,7 @@ function canonical(message, nonce) {
 }
 
 function responseCanonical(body, nonce) {
-  return JSON.stringify({
-    version: '1.0',
-    contractVersion: body.contractVersion,
-    messageId: body.id,
-    source: body.source,
-    target: body.target,
-    timestamp: body.timestamp,
-    nonce,
-    correlationId: body.correlationId,
-    type: body.kind === 'error' ? 'ERROR' : 'TASK_RESULT',
-    payload: { capability: body.capability ?? '', payload: body.payload ?? {} },
-  });
+  return canonical(body, nonce);
 }
 
 function makeMessage(correlationId = crypto.randomUUID()) {
@@ -128,8 +117,8 @@ try {
     body: JSON.stringify(message),
   });
   const replayBody = await replay.json().catch(() => null);
-  if (replay.status !== 409 || replayBody?.error !== undefined && replayBody?.payload?.code !== undefined) {
-    if (replay.status !== 400) throw new Error(`N01_PROTOCOL_HMAC_REPLAY_NOT_REJECTED:${replay.status}:${JSON.stringify(replayBody)}`);
+  if (replay.status !== 400 || replayBody?.error !== 'MESH_REPLAY_DETECTED') {
+    throw new Error(`N01_PROTOCOL_HMAC_REPLAY_NOT_REJECTED:${replay.status}:${JSON.stringify(replayBody)}`);
   }
 
   const result = {
@@ -137,7 +126,7 @@ try {
     status: 'PASS',
     request: { hmac: true, nonce: true, correlation: true },
     response: { hmac: true, nonce: true, correlation: firstBody.correlationId === message.correlationId },
-    replayRejected: replay.status === 409,
+    replayRejected: replay.status === 400 && replayBody?.error === 'MESH_REPLAY_DETECTED',
   };
   console.log(JSON.stringify(result, null, 2));
 } finally {
