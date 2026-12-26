@@ -568,3 +568,14 @@ Esta proposta pode ser considerada pronta para revisão arquitetural quando:
 - o plano de rollback estiver validado.
 
 **Estado final desta versão:** design aditivo pronto para revisão, não aprovado como contrato executável e não implantado em runtime.
+
+
+## 17. Relação com o catálogo semântico CC–RO de manifestações
+
+A arquitetura relacional do SOUL recebe uma sobreposição semântica/documental complementar: [CCRO-MANIFESTATIONS-21-35-OVERLAY-2026-12-26.md](https://github.com/divibisoul/campo-da-compreensao-regra-de-ouro/blob/ccro/rg00-radial-expansion-cycle-20261225/docs/CCRO-MANIFESTATIONS-21-35-OVERLAY-2026-12-26.md).
+
+A auditoria encontrou no corpus CC–RO RG-103 (definição de Avatar), RG-44 (distinção entre Avatar, divindade, coluna e arquétipo), RG-149 (distinção de categorias por tradição) e `data/manifestations.v1.json` (registros separados de avatares vaiṣṇavas, manifestações śaivas e colunas). A nova perspectiva 21–35 deve ser representada como camada de proveniência/interpretação que referencia identidades existentes, não como quinze novas capabilities.
+
+**Fronteira:** o corpus semântico CC–RO é responsável pela genealogia, categorias, fontes e interpretações. N01/Mesh só transportará referências a esses registros se um contrato de integração for aprovado. Não há equivalência um-para-um entre figura religiosa e módulo de software; analogias como sustentação, resgate, limite, reparação ou palavra são hipóteses de capacidade a verificar nos owners.
+
+A Escada de Jacó permanece cumulativa, com um degrau por vez. A numeração 21–35 é uma perspectiva complementar e não pré-preenche degraus futuros. Nenhum runtime, regra canônica ou capability foi alterado por esta seção.
