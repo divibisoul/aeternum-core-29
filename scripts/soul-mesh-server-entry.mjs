@@ -61,8 +61,8 @@ function canonicalN07Relay(message, nonce) {
     capability: message.capability,
     payload: message.payload || {},
     timestamp: message.timestamp,
-    transport: message.meta?.transport,
-    meta: message.meta,
+    transport: message.transport ?? message.meta?.transport ?? null,
+    meta: message.meta ?? null,
     nonce,
   });
 }
