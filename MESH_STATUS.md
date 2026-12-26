@@ -70,3 +70,10 @@ The canonical A–J source text is preserved in full. Technical translation must
 Code deployment is verified in GitHub. Live N01↔N06 traffic is only considered proven when `npm run mesh:health` executes with both runtimes available and reports `N01_N06_E2E: ok=true`.
 
 No HTTP 200, file presence, or static configuration is treated as proof of an operational cognitive connection.
+
+
+## Inclusão universal e revisão cumulativa CC–RO
+
+- [Adendo de inclusão universal, reinterpretação cumulativa e auditoria integral de regras](docs/SOUL-CCRO-UNIVERSAL-INCLUSION-CUMULATIVE-REINTERPRETATION-AND-RULE-REVIEW-2026-12-26.md)
+
+O Campo não é tratado como recipiente externo: observador, objeto, ferramenta, relação, consequência e fruto pertencem ao escopo da investigação. Em runtime, isso se traduz em elegibilidade à investigação com autorização e limites explícitos — não em ingestão ou execução irrestrita. Toda regra deve ser revisitada preservando sua formulação e genealogia, registrando novas percepções e relações. O crosswalk individual das regras RG com owners e contratos ainda não está concluído. Nenhum teste ou runtime desta ampliação foi executado.
