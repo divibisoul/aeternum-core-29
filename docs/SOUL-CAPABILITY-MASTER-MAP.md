@@ -72,6 +72,16 @@ Each nucleus is intended to expose five inbound and five outbound peer routes. L
 - N03: existing project audited; integration map remains subject to final six-nucleus inventory.
 - N02/N06: not yet inventoried in this document.
 
+
+## Canonical CC–RO foundation (additive overlay)
+
+- [SOUL — Canonical Triune, Dual and Retro-evolutionary Foundation](SOUL-CCRO-CANONICAL-TRIUNE-DUAL-RETROEVOLUTIONARY-FOUNDATION-2026-12-26.md)
+- [SOUL — Relational Capability Architecture CC–RO](SOUL-CCRO-RELATIONAL-CAPABILITY-ARCHITECTURE-2026-12-26.md)
+
+The canonical foundation governs interpretation and evolution of the capability map. It does not create a new nucleus, transfer capability ownership, or assert runtime implementation. Its A–J principles are preserved verbatim in the foundation document; technical mappings and acceptance criteria remain proposed until owner review and executable validation.
+
+**Inventory caution:** older six-nucleus references in this map are historical and must not override the seven-nucleus N01–N07 inventory plus SARA documented in the current authority records. Resolve any count/role discrepancy through sourceRefs and owner evidence, not by silently rewriting history.
+
 ## Important architectural decision
 
 The Android/Web project in N01 is not discarded. The Android side remains the native execution layer. Web/chat functionality is consumed as an AI capability where appropriate rather than duplicated as a second independent chatbot subsystem.
