@@ -209,3 +209,10 @@ A formulação e sua tradução arquitetural estão preservadas em [CCRO-FAITH-0
 A fé pode orientar a compreensão sem ser confundida com entendimento mecanístico, evidência ou conhecimento demonstrado. Ausência de demonstração não refuta automaticamente uma premissa metafísica; tampouco a fé autoriza promover crença a fato empírico, diagnóstico, permissão ou ação executável.
 
 Essa ampliação é autoaplicável: o agente deve detectar tanto o reducionismo que descarta fé como mera ignorância quanto o erro inverso de tratar fé como prova. O SOUL deve preservar proveniência, classe epistemológica, significado orientador, entendimento disponível, evidência e efeitos em campos distintos.
+
+
+## 14. Continuidade do crosswalk até RG-126
+
+Adicionado [Crosswalk RG-99..RG-126](SOUL-CCRO-RG-CROSSWALK-BATCH-99-126-2026-12-26.md). O acumulado dos quatro lotes cobre 125 posições/IDs: 60 COBERTA_DOCUMENTAL, 54 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE. As quatro bloqueadas são RG-99..RG-102, cujas formulações originais estão ausentes. Nenhuma posição foi classificada como implementação, teste ou runtime verificado.
+
+Próxima passagem: RG-127..RG-152, condicionada à reconciliação de migrações, snapshots, contagens e referências RG-135..RG-138 não registradas. A regra de fé permanece em namespace provisório CCRO-FAITH-001 até governança do corpus aprovar eventual ID canônico.
