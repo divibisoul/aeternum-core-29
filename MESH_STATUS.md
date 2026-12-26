@@ -48,3 +48,8 @@ The router forwards the original correlation ID and changes source/target to rep
 Code deployment is verified in GitHub. Live N01↔N06 traffic is only considered proven when `npm run mesh:health` executes with both runtimes available and reports `N01_N06_E2E: ok=true`.
 
 No HTTP 200, file presence, or static configuration is treated as proof of an operational cognitive connection.
+
+
+## CC–RO relational capability architecture — design overlay (2026-12-26)
+
+See [SOUL-CCRO-RELATIONAL-CAPABILITY-ARCHITECTURE](docs/SOUL-CCRO-RELATIONAL-CAPABILITY-ARCHITECTURE-2026-12-26.md). This additive proposal formalizes relation identity, environment/system/self-introspection planes, typed lifecycle states, ACK semantics, provenance, authorization, verification, feedback, and staged adoption. It reuses existing N01 Mesh and SARA contracts; it does not add a second bus or change capability ownership. No runtime code, CI, Android build, or deployment is implied by this document.
