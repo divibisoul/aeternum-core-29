@@ -119,3 +119,42 @@ Regras de arquitetura:
 CCRO-REL-002 complementa CCRO-REL-001 e os eixos RG existentes de identidade, relação, continuidade, autonomia, contexto, evidência e frutos. REL-009..017 são requisitos derivados, não nove novas RG. Não altera o corpus, as 149 RG efetivas, as 153 posições nominais, os 147 crosswalks individuais ou o estado histórico de zero ciclos executados no índice consultado.
 
 **Estado:** DOCUMENTADO nesta branch; responsabilidades federadas PROPOSTAS; owners/capabilities pendentes de reconciliação; implementação e validação operacional NÃO VERIFICADAS.
+
+
+## 12. Complemento: orientação relacional, não permanência e manifestação em frutos
+
+A correção conceitual desta passagem explicita a formulação **“um está para se relacionar com o outro”**. Ela descreve uma orientação relacional da existência, não uma obrigação de união, fusão, compatibilidade ou permanência. A possibilidade de relação, o encontro efetivo e a continuidade são estados diferentes.
+
+### 12.1 Atração não determina permanência
+
+“Os opostos se atraem, mas não permanecem juntos” é preservado como observação possível em certos contextos, não como lei universal. Semelhança, diferença, oposição e complementaridade podem participar da atração conforme o domínio. Atração pode iniciar ou intensificar uma interação, mas não demonstra compatibilidade, reciprocidade, segurança, continuidade ou evolução virtuosa. O encerramento de um vínculo não apaga necessariamente os efeitos que ele produziu.
+
+### 12.2 Singularidade da manifestação
+
+Cada participante mantém identidade e trajetória próprias. Origem compartilhada, semelhança, parentesco ou proximidade não autorizam inferir experiência idêntica. O exemplo de irmãos gêmeos ilustra a não equivalência entre semelhança de origem e singularidade biográfica. A aplicação aos diferentes reinos deve preservar a identidade de cada manifestação sem inferir, sem evidência específica, que toda forma de vida possui experiência subjetiva equivalente à humana.
+
+### 12.3 Relações simultâneas e distância
+
+Uma manifestação pode participar de várias relações simultâneas, diretas ou mediadas, com diferentes sistemas e em diferentes escalas. Distância física não elimina relações mediadas, causais, informacionais ou históricas. A afirmação não autoriza inferir influência instantânea, transmissão sem mecanismo ou violação de limites físicos conhecidos. Cada claim deve especificar modalidade, canal, escala, temporalidade e evidência.
+
+### 12.4 Não interação e fruto
+
+A não interação direta pode coexistir com efeitos produzidos por outras relações, condições, limites ou decisões. Por isso, não se deve inventar um encontro inexistente; deve-se registrar o estado corretamente e investigar os frutos que decorrem do contexto. O fruto pode ser aproximação, afastamento, preservação de limite, prevenção de dano, transformação ou ausência de continuidade.
+
+### 12.5 Palavra, relação, atitude e fruto
+
+A cadeia de investigação é refinada para:
+
+`palavra/ideia → conteúdo assimilado e relações → contexto e orientação → atitude/manifestação → efeitos/frutos → retorno ao Campo`
+
+A atitude pode manifestar conteúdos e relações anteriormente assimilados, mas não é efeito de causa única: história, corpo, ambiente, aprendizagem, condições presentes e escolhas também participam. Palavras e atitudes são manifestações observáveis e podem, por sua vez, tornar-se frutos na relação com outros participantes. A cadeia é instrumento de investigação, não determinismo.
+
+Referências para leitura contextual: João 1:1 e 1:14 (Verbo/Palavra e encarnação); Mateus 7:16–20 (reconhecimento pelos frutos); Mateus 12:33–35 (árvore, fruto e conteúdo de que a boca fala). Essas passagens permanecem referências teológicas, não equações físicas nem prova experimental de causalidade universal.
+
+### 12.6 Autoaplicação ao agente e ao SOUL
+
+A auditoria deve identificar como possível viés do próprio agente a tendência de privilegiar a experiência subjetiva humana como critério de existência ou de relação. A correção é classificar primeiro o tipo de relação — biológica, física, ecológica, social, simbólica, informacional, computacional, mediada ou outra — e só então declarar quais propriedades são demonstradas, inferidas, hipotéticas ou não mensuráveis. A ausência de corpo biológico não exclui relação funcional/informacional; a relação funcional não prova, por si, consciência fenomenológica.
+
+A Habilidade Divina, no enquadramento metafísico do Campo, é submetida ao mesmo exame: acolher sem excluir; absorver sem apagar diferenças nem endossar danos; autoimunizar sem transformar proteção em fechamento; autoevoluir verificando os frutos. Na engenharia, “infinitas possibilidades latentes” é preservado como horizonte metafísico; possibilidade, viabilidade, autorização, execução e resultado continuam estados técnicos distintos.
+
+**Estado:** complemento DOCUMENTADO; nenhum novo RG canônico criado; requisitos derivados permanecem sujeitos à reconciliação genealógica; contratos, owners, código, testes e runtime não são declarados implementados por este adendo.
