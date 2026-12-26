@@ -8,7 +8,8 @@ import { N01_RESIDENT_AGENT } from './soul-resident-agent.mjs';
 
 const PORT = Number(process.env.SOUL_MESH_N01_PORT || process.env.PORT || 8080);
 const HOST = process.env.SOUL_MESH_N01_HOST || '0.0.0.0';
-const SECRET = process.env.SOUL_MESH_SECRET || '';
+const SECRET = (process.env.SOUL_MESH_HMAC_SECRET || process.env.SOUL_MESH_SECRET || '').trim();
+if (process.env.NODE_ENV === 'production' && Buffer.byteLength(SECRET, 'utf8') < 32) throw new Error('N01_PRODUCTION_HMAC_SECRET_REQUIRED');
 const VERSION = '1.0';
 const PROTOCOL = 'soul-mesh/1';
 const CONTRACT_VERSION = '1.1.0';
@@ -60,11 +61,42 @@ function canonicalLegacyResponse(body,nonce){ return JSON.stringify({
   type:body.kind==='error'?'ERROR':'TASK_RESULT',
   payload:{capability:body.capability??'',payload:body.payload??{}}
 }); }
-function protocolHmacFor(body,nonce=body.nonce??body.meta?.nonce){ return crypto.createHmac('sha256',SECRET).update(canonicalProtocol(body,nonce),'utf8').digest('hex'); }
-function protocolResponse(body,nonce=body.nonce??body.meta?.nonce){ 
-  if(!SECRET)return body;
-  return {...body,nonce,hmac:crypto.createHmac('sha256',SECRET).update(canonicalLegacyResponse(body,nonce),'utf8').digest('hex')};
+function canonicalProtocolResponse(body,nonce){ return JSON.stringify({
+  protocol:body.protocol, contractVersion:body.contractVersion, id:body.id,
+  correlationId:body.correlationId, source:body.source, target:body.target, kind:body.kind,
+  capability:body.capability??null, payload:body.payload, timestamp:body.timestamp,
+  transport:body.meta?.transport, meta:body.meta??null, nonce
+}); }
+function verifyProtocolResponse(response,request,target,legacy=false){
+  if(!response || response.protocol!==PROTOCOL || response.contractVersion!==CONTRACT_VERSION ||
+    response.source!==target || response.target!==SELF ||
+    response.correlationId!==request.correlationId || response.capability!==request.capability ||
+    !['response','error'].includes(response.kind)) throw new Error('MESH_RESPONSE_ENVELOPE_MISMATCH');
+  const timestamp=Number(response.timestamp);
+  if(!Number.isFinite(timestamp) || Math.abs(Date.now()-timestamp)>MAX_CLOCK_SKEW_MS) throw new Error('MESH_RESPONSE_TIMESTAMP_INVALID');
+  if(!SECRET){
+    if(process.env.NODE_ENV==='production') throw new Error('MESH_RESPONSE_HMAC_REQUIRED');
+    return {verified:false,state:'UNSIGNED_DEVELOPMENT'};
+  }
+  const nonce=String(response.nonce||response.meta?.nonce||'');
+  const signature=String(response.hmac||'');
+  if(!nonce || response.meta?.nonce!==nonce || !/^[0-9a-f]{64}$/i.test(signature)) throw new Error('MESH_RESPONSE_HMAC_MISSING');
+  nonceCleanup();
+  if(seenNonces.has(nonce)) throw new Error('MESH_RESPONSE_REPLAY_DETECTED');
+  const canonical=legacy?canonicalLegacyResponse(response,nonce):canonicalProtocolResponse(response,nonce);
+  const expected=crypto.createHmac('sha256',SECRET).update(canonical,'utf8').digest();
+  const actual=Buffer.from(signature,'hex');
+  if(expected.length!==actual.length || !crypto.timingSafeEqual(expected,actual)) throw new Error('MESH_RESPONSE_HMAC_INVALID');
+  seenNonces.set(nonce,Date.now());
+  return {verified:true,state:'VERIFIED'};
 }
+function protocolResponse(body,nonce=body.nonce??body.meta?.nonce){
+  if(!SECRET)return body;
+  const signedBody={...body,nonce,meta:{...(body.meta||{}),nonce}};
+  const canonical=signedBody.target==='N07'?canonicalLegacyResponse(signedBody,nonce):canonicalProtocolResponse(signedBody,nonce);
+  return {...signedBody,hmac:crypto.createHmac('sha256',SECRET).update(canonical,'utf8').digest('hex')};
+}
+function protocolHmacFor(body,nonce=body.nonce??body.meta?.nonce){ return crypto.createHmac('sha256',SECRET).update(canonicalProtocol(body,nonce),'utf8').digest('hex'); }
 function verifyProtocolEnvelope(e,req){
   if(!SECRET)return;
   const nonce=String(req.headers['x-soul-mesh-nonce']||e.nonce||e.meta?.nonce||'').trim();
@@ -105,7 +137,9 @@ async function forward(target,message){ const peer=peers.get(target); if(!peer?.
   }
   const response=await fetch(peer.url+'/api/soul-mesh',{method:'POST',headers,body:JSON.stringify(wire),signal:controller.signal,cache:'no-store'});
   const body=await response.json().catch(()=>({})); if(!response.ok) throw new Error(`PEER_HTTP_${response.status}`);
-  failures.set(target,0); peer.lastSeen=Date.now(); peer.status='healthy'; return body;
+  const auth=verifyProtocolResponse(body,message,target,target==='N07');
+  failures.set(target,0); peer.lastSeen=Date.now(); peer.status='healthy'; peer.lastResponseAuthState=auth.state;
+  return body;
  }catch(error){ const count=(failures.get(target)||0)+1; failures.set(target,count); if(count>=5) circuitOpenUntil.set(target,Date.now()+60_000); throw error; } finally{ clearTimeout(timer); } }
 function bootstrapPeers(){ for(const id of PEER_IDS){ const endpoint=normalizeUrl(process.env[`SOUL_MESH_${id}_URL`]); if(endpoint) peers.set(id,{id,url:endpoint,capabilities:[],role:'independent-ai',lastSeen:Date.now(),status:'configured'}); } }
 async function executeLocalCapability(task, correlationId) {
