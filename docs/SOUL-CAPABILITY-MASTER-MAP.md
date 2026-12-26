@@ -113,3 +113,8 @@ A autoauditoria distingue mudança documental/arquitetural observável de consci
 A fé foi corrigida como modalidade de compreensão orientadora sobre aquilo para o qual ainda não se possui entendimento: permite acreditar no que não se vê e abrir um horizonte de sentido. O SOUL deve preservar fé/convicção, tradição, compreensão, entendimento, evidência e conhecimento demonstrado como categorias relacionadas, mas não equivalentes. A fé pode orientar perguntas e hipóteses; não promove automaticamente crença a fato empírico, permissão ou execução. O identificador CCRO-FAITH-001 é provisório e não altera o namespace RG sem reconciliação com o owner do corpus.
 
 **Cobertura documental acumulada dos crosswalks RG:** 97 IDs examinados (RG-00..30, RG-33..98): 45 COBERTA_DOCUMENTAL, 45 PARCIAL, 7 LACUNA. RG-31/32 e RG-99..102 têm formulações originais ausentes; RG-135..138 são referências não registradas. Nenhuma dessas 97 regras está comprovada como implementada/testada/runtime verificada por estes crosswalks.
+
+
+- [Crosswalk RG-99..RG-126](SOUL-CCRO-RG-CROSSWALK-BATCH-99-126-2026-12-26.md): 28 posições, sendo RG-99..102 bloqueadas por ausência de formulação original; 15 cobertas documentalmente e 9 parciais entre as 24 com resumo.
+
+**Cobertura documental acumulada até RG-126:** 125 posições examinadas — 60 COBERTA_DOCUMENTAL, 54 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE. O total é por posição/ID analisado, não por lei canônica independente. Nenhuma regra destes crosswalks foi comprovada como implementada/testada/runtime verificada.
