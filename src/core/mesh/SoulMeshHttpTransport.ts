@@ -5,7 +5,7 @@ import { isSoulMeshMessage } from './SoulMeshProtocol';
 export type SoulMeshCircuitState='CLOSED'|'OPEN'|'HALF-OPEN';
 export type SoulMeshHttpTransportOptions={headers?:Record<string,string>;timeoutMs?:number;retries?:number;retryDelayMs?:number;requestIdFactory?:()=>string;failureThreshold?:number;openMs?:number;hmacSecret?:string};
 function cloneForWire(message:SoulMeshMessage):SoulMeshMessage{const clone={...message,meta:{...(message.meta??{})}};return clone;}
-function canonical(message:SoulMeshMessage,nonce:string){return JSON.stringify({protocol:message.protocol,contractVersion:message.contractVersion,id:message.id,correlationId:message.correlationId,source:message.source,target:message.target,kind:message.kind,capability:message.capability??null,payload:message.payload,timestamp:message.timestamp,transport:message.transport??null,meta:message.meta??null,nonce});}
+function canonical(message:SoulMeshMessage,nonce:string){return JSON.stringify({protocol:message.protocol,contractVersion:message.contractVersion,id:message.id,correlationId:message.correlationId,source:message.source,target:message.target,kind:message.kind,capability:message.capability??null,payload:message.payload,timestamp:message.timestamp,transport:message.transport??message.meta?.transport??null,meta:message.meta??null,nonce});}
 function meshNonce(){const bytes=new Uint8Array(24);crypto.getRandomValues(bytes);return Buffer.from(bytes).toString('base64url');}
 function sign(message:SoulMeshMessage,secret:string,nonce:string){return createHmac('sha256',secret).update(canonical(message,nonce),'utf8').digest('hex');}
 
