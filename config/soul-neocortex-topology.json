@@ -5,10 +5,10 @@
   "nucleus":"N01",
   "branches":[
     {"nucleus":"N01","role":"executive-control-and-mesh"},
-    {"nucleus":"N02","role":"language-and-conversation"},
+    {"nucleus":"N02","role":"multi-agent-runtime"},
     {"nucleus":"N03","role":"multimodal-perception-and-voice"},
     {"nucleus":"N04","role":"tools-documents-and-artifacts"},
-    {"nucleus":"N05","role":"planning-orchestration-and-execution"},
+    {"nucleus":"N05","role":"inference-and-conversation-engine"},
     {"nucleus":"N06","role":"cognition-synthesis-and-audit"},
     {"nucleus":"N07","role":"neural-prefrontal-compute-and-cognitive-execution"}
   ],
