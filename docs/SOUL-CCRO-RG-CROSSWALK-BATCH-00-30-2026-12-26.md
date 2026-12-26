@@ -50,7 +50,7 @@
 ## Resultado desta passagem
 
 - 31 IDs analisados por seus resumos no índice.
-- 15 COBERTA_DOCUMENTAL, 13 PARCIAL, 3 LACUNA.
+- 15 COBERTA_DOCUMENTAL, 14 PARCIAL, 2 LACUNA.
 - Nenhum dos 31 foi marcado como implementado/testado/runtime verificado por este crosswalk.
 - A formulação original integral não foi recuperada para todos; a análise semântica deve ser reaberta quando as fontes literais forem encontradas.
 - Próximo lote: RG-33..RG-64, mantendo a mesma classificação e revisitando RG-00..RG-30 se novas fontes alterarem a compreensão.
