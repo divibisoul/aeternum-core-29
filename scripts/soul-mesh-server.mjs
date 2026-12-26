@@ -161,7 +161,7 @@ function secureTokenEqual(expected,provided){
 }
 function registrationAuthorization(req,peerId){
   const expected=String(process.env[`SOUL_MESH_${peerId}_REGISTRATION_TOKEN`]||'').trim();
-  const provided=String(req.headers.authorization||'').replace(/^Bearer\\s+/i,'').trim();
+  const provided=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'').trim();
   if(!expected){
     return process.env.NODE_ENV!=='production'&&process.env.SOUL_MESH_ALLOW_UNAUTHENTICATED_REGISTRATION==='true'
       ? {ok:true,mode:'EXPLICIT_DEVELOPMENT_OVERRIDE'}
@@ -245,7 +245,7 @@ async function handle(req,res){ const url=new URL(req.url,`http://${req.headers.
   if(req.method==='POST'&&url.pathname==='/mesh/heartbeat'){
     const body=await readBody(req); const id=body?.nucleus;
     const expected=registrationTokens.get(id);
-    const provided=String(req.headers.authorization||'').replace(/^Bearer\\s+/i,'').trim();
+    const provided=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'').trim();
     if(!PEER_IDS.includes(id)||!expected||!secureTokenEqual(expected,provided)) return json(res,401,{error:'INVALID_HEARTBEAT_AUTH'});
     const peer=peers.get(id); if(!peer) return json(res,404,{error:'PEER_NOT_REGISTERED'});
     if(body.endpoint!==undefined){
