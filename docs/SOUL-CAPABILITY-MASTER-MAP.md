@@ -75,3 +75,8 @@ Each nucleus is intended to expose five inbound and five outbound peer routes. L
 ## Important architectural decision
 
 The Android/Web project in N01 is not discarded. The Android side remains the native execution layer. Web/chat functionality is consumed as an AI capability where appropriate rather than duplicated as a second independent chatbot subsystem.
+
+
+## CC–RO relational capability architecture — additive proposal (2026-12-26)
+
+The document [SOUL-CCRO-RELATIONAL-CAPABILITY-ARCHITECTURE](docs/SOUL-CCRO-RELATIONAL-CAPABILITY-ARCHITECTURE-2026-12-26.md) defines a cross-cutting design for environment relations, inter-nucleus communication, operational self-introspection, relation lifecycle states, provenance, verification, and governed feedback. It does not create a new nucleus or capability owner and does not claim runtime implementation. Existing owners and the Soul Mesh remain authoritative. Status: DESIGN / PROPOSAL FOR REVIEW.
