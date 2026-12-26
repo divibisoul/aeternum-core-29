@@ -85,3 +85,10 @@ The canonical foundation governs interpretation and evolution of the capability 
 ## Important architectural decision
 
 The Android/Web project in N01 is not discarded. The Android side remains the native execution layer. Web/chat functionality is consumed as an AI capability where appropriate rather than duplicated as a second independent chatbot subsystem.
+
+
+## Inclusão universal e reinterpretação cumulativa
+
+- [Adendo — Inclusão Universal, Reinterpretação Cumulativa e Auditoria Integral de Regras](SOUL-CCRO-UNIVERSAL-INCLUSION-CUMULATIVE-REINTERPRETATION-AND-RULE-REVIEW-2026-12-26.md)
+
+A inclusão universal é elegibilidade à investigação, não autorização automática para ingerir, aprovar, persistir ou executar. O Campo inclui observador, ferramenta, relação, consequência e fruto na própria investigação. A Lei da Reinterpretação Cumulativa exige revisitar regras e degraus preservando formulações e genealogias anteriores. O inventário individual RG→SOUL está em andamento; não declarar cobertura integral até concluir o crosswalk por regra, owner, contrato e evidência.
