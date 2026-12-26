@@ -3,14 +3,14 @@ import { createNeoCortex } from './soul-neocortex.mjs';
 
 const topology = JSON.parse(await readFile(new URL('../config/soul-neocortex-topology.json', import.meta.url), 'utf8'));
 const owners = {
-  'conversation.chat': 'N02',
+  'conversation.chat': 'N05',
   'audio.transcribe': 'N03',
   'document.analyze': 'N04',
   'orchestration.plan': 'N05',
   'cognitive.synthesize': 'N06',
 };
 const resolveOwner = (capability) => owners[capability] || null;
-const forward = async (target, message) => ({ ok: true, target, echoedCapability: message.capability, correlationId: message.correlationId });
+const forward = async (target, message) => ({ ok: true, mode: 'SIMULATED', target, echoedCapability: message.capability, correlationId: message.correlationId });
 const cortex = createNeoCortex({ resolveOwner, forward });
 
 for (const branch of topology.branches) cortex.registerNode({ nucleus: branch.nucleus, capabilities: [], salience: 1, load: 0, available: true });
@@ -28,4 +28,4 @@ if (decision.inhibited || decision.selectedNucleus !== 'N06') throw new Error('N
 if (snapshot.superpowersAgent?.id !== 'superpowers.cortex-orbital-supergpu') throw new Error('SUPERPOWERS_CORTEX_AGENT_MISSING');
 if (snapshot.superpowersAgent?.noFakeRuntimeSuccess !== true) throw new Error('SUPERPOWERS_CORTEX_AGENT_POLICY_INVALID');
 
-console.log(JSON.stringify({ ok: true, topology, decision, snapshot }, null, 2));
+console.log(JSON.stringify({ ok: true, mode: 'SIMULATION_ONLY', runtime_verified: false, execution_evidence: 'STUB_FORWARD', topology, decision, snapshot }, null, 2));
