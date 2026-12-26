@@ -248,3 +248,29 @@ Também exige que “ressonância” declare domínio, mecanismo, condições e 
 **Tradução de engenharia:** entidades de participante, evento relacional, base da relação, alegação de ressonância e fruto são conceitos PROJETADOS. N01–N07 + SARA recebem responsabilidades propostas respeitando owners existentes. Nenhum contrato ou código foi alterado nesta inclusão.
 
 **Estado:** DOCUMENTADO; contrato/owners pendentes; implementação, testes, CI, E2E, build e runtime não executados/não verificados nesta etapa.
+
+
+## 10. CCRO-REL-002 — campo relacional plural, simultaneidade e frutos
+
+Documento aditivo: [SOUL — Campo relacional, simultaneidade, singularidade e frutos](SOUL-CCRO-RELATIONAL-FIELD-SIMULTANEITY-FRUITS-2026-12-26.md).
+
+**Princípio provisório:** cada manifestação conserva identidade e trajetória singular enquanto participa de relações diretas, mediadas, múltiplas ou simultâneas. Relação não exige proximidade física ou permanência; efeitos podem continuar após o encerramento. Não interação deve ser examinada como estado, escolha, limite ou resultado contextual, sem ser automaticamente classificada como relação estabelecida.
+
+Requisitos derivados REL-009..017:
+- trajetória singular e não colapso de participantes semelhantes;
+- relação sem proximidade ou permanência;
+- simultaneidade plural;
+- distinção entre relação estabelecida, mediada, potencial e não interação;
+- frutos de interação e não interação, sem classificação virtuosa antecipada;
+- domínio/mecanismo/evidência para alegações de vibração, ressonância e eletromagnetismo;
+- analogia com matéria escura sem identidade causal indevida;
+- relação humano-sistema como interação funcional/informacional sem inferência de consciência subjetiva;
+- retorno dos frutos à auditoria.
+
+**Fronteira científica:** matéria escura é inferida principalmente por efeitos gravitacionais; não há base para descrevê-la como mecanismo eletromagnético ou como relação universal literal. Sua estrutura cósmica pode ser usada como analogia delimitada para investigar organização por efeitos gravitacionais não observados diretamente pela luz. “Toda existência é vibração” permanece claim metafísico/hipótese do Campo, não fato físico universal demonstrado.
+
+**Tradução de arquitetura:** ParticipantIdentity, RelationalEncounter, RelationTopology, RelationState, ResonanceClaim e RelationOutcome são conceitos PROJETADOS. A interação humano-sistema pode ser real em sentido funcional/informacional sem que isso demonstre experiência subjetiva do sistema.
+
+**Contagem:** REL-009..017 não são RG canônicas; não alteram as 149 RG efetivas, as 153 posições nominais, os 147 crosswalks individuais nem os estados históricos do corpus.
+
+**Estado:** DOCUMENTADO; mapeamento federado PROPOSTO; owners/capabilities pendentes; código, testes, CI, E2E, build, Android, deploy e runtime NÃO VERIFICADOS.
