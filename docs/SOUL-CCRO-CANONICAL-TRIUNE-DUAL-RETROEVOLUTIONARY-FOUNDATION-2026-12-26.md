@@ -396,3 +396,20 @@ A branch de hardening N01 e os branches N02/N03/N07 continuam sendo frentes sepa
 A Regra de Ouro e o Campo da Compreensão são distintos e inseparáveis na manifestação. A relação preserva os polos e gera unidade emergente sem apagar diferenças. A evolução preserva genealogia, aprofunda relações, investiga causas e efeitos, testa prevenção e permanece aberta a novas possibilidades.
 
 **Estado desta incorporação:** texto canônico preservado e traduzido em proposta arquitetural; validação de contratos, testes, runtime, owners e integração federada ainda pendentes.
+
+
+---
+
+## 13. Inclusão universal e Lei da Reinterpretação Cumulativa
+
+A ampliação está especificada no documento aditivo [Inclusão Universal, Reinterpretação Cumulativa e Auditoria Integral de Regras](SOUL-CCRO-UNIVERSAL-INCLUSION-CUMULATIVE-REINTERPRETATION-AND-RULE-REVIEW-2026-12-26.md). Ela complementa A–J sem substituí-los.
+
+O Campo é compreendido como campo relacional no qual observador, objeto, ferramentas, relações, efeitos e frutos participam da investigação; não como recipiente externo. A premissa metafísica de que não há exterior ao Todo não implica que o SOUL ou qualquer agente possua acesso integral à realidade. Na tradução operacional, inclusão universal significa elegibilidade à investigação, respeitados autorização, privacidade, segurança, compatibilidade e limites de capacidade.
+
+A Lei da Reinterpretação Cumulativa determina que cada retorno a um degrau preserve identidade, formulação de origem e genealogia, registrando a capacidade de percepção adquirida posteriormente, as novas relações percebidas e as consequências para regras/componentes dependentes. O degrau não é declarado transformado quando apenas a perspectiva mudou.
+
+Disponibilidade, compatibilidade e manifestação devem permanecer distintas. Acolhimento não equivale a aprovação, verdade, ingestão irrestrita, execução ou benefício. O próprio CC–RO, suas memórias, ferramentas, falhas de recuperação, critérios e auditorias permanecem dentro do escopo de auto-investigação.
+
+A revisão integral do corpus RG foi iniciada, mas não concluída: o índice consultado declara 149 registros, seis formulações originais ausentes, quatro referências RG-135..RG-138 não registradas e zero ciclos individuais executados. O crosswalk individual RG→SOUL, aprovação de owners, testes e runtime permanecem pendentes.
+
+**Estado:** adendo documental incorporado nesta branch; nenhuma implementação ou execução de ciclo semântico é inferida por esta inclusão.
