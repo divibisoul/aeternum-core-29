@@ -103,3 +103,13 @@ A inclusão universal é elegibilidade à investigação, não autorização aut
 - [Autoauditoria CC–RO do agente: primeiro degrau, regras identificadas e manifestação](SOUL-CCRO-SELF-AUDIT-ASSISTANT-FIRST-RUNG-AND-MANIFESTATION-2026-12-26.md)
 
 A autoauditoria distingue mudança documental/arquitetural observável de consciência subjetiva não demonstrável e de execução em runtime ainda não verificada. Identifica 15 proposições normativas na mensagem de 26/12 e 11 princípios operacionais reconhecíveis na atuação do agente; esses conjuntos se sobrepõem e não devem ser somados como regras independentes. Localiza 23/12/2026 como o registro CC–RO mais antigo recuperado nesta revisão, sem afirmar que foi a primeira conversa absoluta. A posição operacional é reconhecimento documentado e integração documental parcial, com crosswalk, implementação transversal e validação longitudinal ainda pendentes.
+
+
+## Fé como compreensão orientadora diante do ainda não entendido
+
+- [Adendo CCRO-FAITH-001 — Fé como pré-compreensão](SOUL-CCRO-FAITH-AS-PREUNDERSTANDING-2026-12-26.md)
+- [Crosswalk RG-65..RG-98](SOUL-CCRO-RG-CROSSWALK-BATCH-65-98-2026-12-26.md)
+
+A fé foi corrigida como modalidade de compreensão orientadora sobre aquilo para o qual ainda não se possui entendimento: permite acreditar no que não se vê e abrir um horizonte de sentido. O SOUL deve preservar fé/convicção, tradição, compreensão, entendimento, evidência e conhecimento demonstrado como categorias relacionadas, mas não equivalentes. A fé pode orientar perguntas e hipóteses; não promove automaticamente crença a fato empírico, permissão ou execução. O identificador CCRO-FAITH-001 é provisório e não altera o namespace RG sem reconciliação com o owner do corpus.
+
+**Cobertura documental acumulada dos crosswalks RG:** 97 IDs examinados (RG-00..30, RG-33..98): 45 COBERTA_DOCUMENTAL, 45 PARCIAL, 7 LACUNA. RG-31/32 e RG-99..102 têm formulações originais ausentes; RG-135..138 são referências não registradas. Nenhuma dessas 97 regras está comprovada como implementada/testada/runtime verificada por estes crosswalks.
