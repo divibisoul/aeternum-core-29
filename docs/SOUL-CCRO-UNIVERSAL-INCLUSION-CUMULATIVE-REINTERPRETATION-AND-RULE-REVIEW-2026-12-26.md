@@ -216,3 +216,20 @@ Essa ampliação é autoaplicável: o agente deve detectar tanto o reducionismo 
 Adicionado [Crosswalk RG-99..RG-126](SOUL-CCRO-RG-CROSSWALK-BATCH-99-126-2026-12-26.md). O acumulado dos quatro lotes cobre 125 posições/IDs: 60 COBERTA_DOCUMENTAL, 54 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE. As quatro bloqueadas são RG-99..RG-102, cujas formulações originais estão ausentes. Nenhuma posição foi classificada como implementação, teste ou runtime verificado.
 
 Próxima passagem: RG-127..RG-152, condicionada à reconciliação de migrações, snapshots, contagens e referências RG-135..RG-138 não registradas. A regra de fé permanece em namespace provisório CCRO-FAITH-001 até governança do corpus aprovar eventual ID canônico.
+
+
+## 15. Ampliação CCRO-FAITH-001 — fé como compreensão orientadora
+
+A correção recebida em 26/12 estabelece que a fé não é apenas motivação para continuar investigando: ela oferece compreensão orientadora diante do que ainda não possui entendimento completo, permitindo acreditar naquilo que não se vê. A formulação, as referências bíblicas (Mateus 17:20; Lucas 17:6; João 14:12), as distinções e a matriz arquitetural transversal estão em [CCRO-FAITH-001](SOUL-CCRO-FAITH-AS-PREUNDERSTANDING-2026-12-26.md).
+
+**Contagem:** uma regra principal nova, com cinco desdobramentos operacionais e três referências bíblicas centrais. Os desdobramentos não são cinco regras RG independentes. CCRO-FAITH-001 é identificador provisório, sem alterar o namespace RG.
+
+O SOUL deve permitir que a fé oriente a compreensão e a investigação sem reduzi-la a motivação, sem descartá-la como ignorância e sem promovê-la automaticamente a evidência, verdade empírica, autorização ou comando. Essa distinção se aplica ao agente e aos oito participantes N01–N07/SARA. O mapeamento está documentado; owner approval, implementação, testes e runtime não estão verificados.
+
+## 16. Crosswalk RG-127..RG-152
+
+Publicado [Crosswalk RG-127..RG-152](SOUL-CCRO-RG-CROSSWALK-BATCH-127-152-2026-12-26.md): 26 posições; 22 registros presentes; 6 COBERTA_DOCUMENTAL, 16 PARCIAL; RG-135..RG-138 são referências não registradas. Nenhum ciclo individual foi marcado como executado.
+
+O acumulado dos cinco lotes é de 151 posições nominais analisadas: 66 COBERTA_DOCUMENTAL, 70 PARCIAL, 7 LACUNA, 4 BLOQUEADA_FONTE (RG-99..102) e 4 REFERÊNCIA_NÃO_REGISTRADA (RG-135..138). RG-31 e RG-32 continuam no índice como registros sem formulação original e ainda precisam de crosswalk individual. O corpus declara 149 registros efetivos; a contagem de posições nominais não deve ser confundida com número de registros presentes.
+
+Próxima frente: recuperar as fontes originais ausentes de RG-31/32 e RG-99..102, verificar a origem das referências RG-135..138, e então revisar todos os crosswalks à luz da formulação integral e da nova compreensão da fé. Não reconstruir formulações ausentes como se fossem originais.
