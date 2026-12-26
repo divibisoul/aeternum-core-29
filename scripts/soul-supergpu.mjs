@@ -3,14 +3,19 @@ import crypto from 'node:crypto';
 const BACKENDS = ['IN_PROCESS', 'WEBASSEMBLY', 'WEBGPU', 'REMOTE_MESH'];
 const NUCLEI = ['N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07'];
 
-export function createSuperGPU({ resolveOwner, forward, localExecute, self = 'N01' }) {
-  if (typeof resolveOwner !== 'function' || typeof forward !== 'function') throw new Error('SUPERGPU_DEPENDENCIES_REQUIRED');
+export function createSuperGPU({ resolveOwner, resolveRoute, forward, localExecute, self = 'N01' }) {
+  if ((typeof resolveOwner !== 'function' && typeof resolveRoute !== 'function') || typeof forward !== 'function') throw new Error('SUPERGPU_DEPENDENCIES_REQUIRED');
 
   function resolve(task) {
     if (!task || typeof task !== 'object' || typeof task.id !== 'string' || !task.id.trim() || typeof task.capability !== 'string' || !task.capability.trim()) throw new Error('INVALID_SUPERGPU_TASK');
-    const owner = resolveOwner(task.capability);
-    if (!owner || !NUCLEI.includes(owner)) throw new Error(`CAPABILITY_UNAVAILABLE:${task.capability}`);
-    return { taskId: task.id, capability: task.capability, owner, backend: owner === self ? 'IN_PROCESS' : 'REMOTE_MESH' };
+    const route = typeof resolveRoute === 'function'
+      ? resolveRoute(task.capability)
+      : { owner: resolveOwner(task.capability), target: resolveOwner(task.capability), fallbackTargets: [] };
+    const owner = route?.owner;
+    const target = route?.target || owner;
+    const fallbackTargets = Array.isArray(route?.fallbackTargets) ? route.fallbackTargets.filter((value) => NUCLEI.includes(value) && value !== target) : [];
+    if (!owner || !NUCLEI.includes(owner) || !target || !NUCLEI.includes(target)) throw new Error(`CAPABILITY_UNAVAILABLE:${task.capability}`);
+    return { taskId: task.id, capability: task.capability, owner, target, fallbackTargets, fallbackUsed: target !== owner, backend: owner === self ? 'IN_PROCESS' : 'REMOTE_MESH' };
   }
 
   function dependenciesOf(task) {
@@ -31,19 +36,28 @@ export function createSuperGPU({ resolveOwner, forward, localExecute, self = 'N0
       const value = await localExecute(task, correlationId);
       return { ...plan, execution: 'local', output: value, startedAt, finishedAt: Date.now(), durationMs: Date.now() - startedAt };
     }
-    const message = {
-      protocol: 'soul-mesh/1',
-      id: crypto.randomUUID(),
-      correlationId: correlationId || crypto.randomUUID(),
-      source: self,
-      target: plan.owner,
-      kind: 'request',
-      capability: plan.capability,
-      payload: task.payload,
-      timestamp: Date.now(),
-    };
-    const output = await forward(plan.owner, message);
-    return { ...plan, execution: 'remote', output, startedAt, finishedAt: Date.now(), durationMs: Date.now() - startedAt };
+    const candidates = [plan.target, ...plan.fallbackTargets].filter((target, index, all) => all.indexOf(target) === index);
+    let lastError;
+    for (const target of candidates) {
+      const message = {
+        protocol: 'soul-mesh/1',
+        id: crypto.randomUUID(),
+        correlationId: correlationId || crypto.randomUUID(),
+        source: self,
+        target,
+        kind: 'request',
+        capability: plan.capability,
+        payload: task.payload,
+        timestamp: Date.now(),
+      };
+      try {
+        const output = await forward(target, message);
+        return { ...plan, selectedTarget: target, fallbackUsed: target !== plan.owner, execution: 'remote', output, startedAt, finishedAt: Date.now(), durationMs: Date.now() - startedAt };
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw new Error(`SUPERGPU_OWNER_AND_FALLBACKS_FAILED:${plan.capability}:${lastError instanceof Error ? lastError.message : String(lastError ?? 'no candidate')}`);
   }
 
   async function executeParallel(tasks, correlationId) {
