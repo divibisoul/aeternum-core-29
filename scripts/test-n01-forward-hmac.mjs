@@ -68,7 +68,7 @@ async function waitForServer(url, child) {
   throw new Error(`N01_FORWARD_SERVER_START_TIMEOUT:${stderr}`);
 }
 
-function startPeer(port, nucleus, shouldCorrupt = false) {
+function startPeer(port, nucleus, shouldCorrupt = false, shouldFail = false) {
   const seen = { requests: 0, correlations: [] };
   const server = http.createServer(async (req, res) => {
     if (req.method !== 'POST' || req.url !== '/api/soul-mesh') {
@@ -80,6 +80,10 @@ function startPeer(port, nucleus, shouldCorrupt = false) {
     const message = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     seen.requests += 1;
     seen.correlations.push(message.correlationId);
+    if (shouldFail && message.correlationId === 'correlation-fallback') {
+      res.writeHead(503, { 'content-type': 'application/json' }).end(JSON.stringify({ error: 'N05_TEMPORARILY_UNAVAILABLE' }));
+      return;
+    }
     const nonce = String(req.headers['x-soul-mesh-nonce'] || '');
     const supplied = String(req.headers['x-soul-mesh-hmac'] || '');
     if (!nonce || nonce !== message.meta?.nonce || supplied !== sign(message, nonce)) {
@@ -108,7 +112,7 @@ function startPeer(port, nucleus, shouldCorrupt = false) {
   return new Promise(resolve => server.listen(port, '127.0.0.1', () => resolve({ server, seen })));
 }
 
-const n05 = await startPeer(n05Port, 'N05');
+const n05 = await startPeer(n05Port, 'N05', true, true);
 const n02 = await startPeer(n02Port, 'N02');
 const child = spawn(process.execPath, ['scripts/soul-mesh-server.mjs'], {
   env: {
@@ -162,7 +166,7 @@ try {
     throw new Error(`N01_OWNER_SELECTION_USED_FALLBACK_BEFORE_PRIMARY:${JSON.stringify({ n05: n05.seen, n02: n02.seen })}`);
   }
 
-  const bad = makeRequest('inference.reason', 'correlation-bad-response');
+  const bad = makeRequest('conversation.chat', 'correlation-bad-response');
   const badResponse = await fetch(`${n01Url}/api/soul-mesh`, {
     method: 'POST',
     headers: {
@@ -178,12 +182,31 @@ try {
     throw new Error(`N01_ACCEPTED_TAMPERED_PEER_RESPONSE:${badResponse.status}:${JSON.stringify(badBody)}`);
   }
 
+  const fallback = makeRequest('inference.reason', 'correlation-fallback');
+  const fallbackResponse = await fetch(`${n01Url}/api/soul-mesh`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-soul-mesh-nonce': fallback.nonce,
+      'x-soul-mesh-hmac': fallback.hmac,
+      'x-correlation-id': fallback.correlationId,
+    },
+    body: JSON.stringify(fallback),
+  });
+  const fallbackBody = await fallbackResponse.json();
+  if (fallbackResponse.status !== 200 || fallbackBody.payload?.fallback_used !== true ||
+      fallbackBody.payload?.selected_target !== 'N02' ||
+      fallbackBody.payload?.response?.payload?.nucleus !== 'N02') {
+    throw new Error(`N01_EXACT_CAPABILITY_FALLBACK_FAILED:${fallbackResponse.status}:${JSON.stringify(fallbackBody)}`);
+  }
+
   console.log(JSON.stringify({
     stage: 'N01_FORWARD_RESPONSE_AUTHENTICATION',
     status: 'PASS',
     canonicalOwnerWinsOverFallbackAdvertiser: true,
     validPeerResponseAccepted: true,
     tamperedPeerResponseRejected: true,
+    exactCapabilityFallbackUsedAfterPrimaryFailure: true,
     correlationAndCapabilityBound: true,
   }, null, 2));
 } finally {
