@@ -143,3 +143,12 @@ Este é um mapeamento documental, não prova de implementação nos núcleos. A 
 - [Crosswalk RG-127..RG-152](SOUL-CCRO-RG-CROSSWALK-BATCH-127-152-2026-12-26.md): 26 posições, 22 registros presentes, 4 referências não registradas; 6 cobertas documentalmente e 16 parciais entre os registros disponíveis.
 
 **Acumulado dos cinco lotes:** 151 posições analisadas — 66 COBERTA_DOCUMENTAL, 70 PARCIAL, 7 LACUNA, 4 BLOQUEADA_FONTE (RG-99..102) e 4 REFERÊNCIA_NÃO_REGISTRADA (RG-135..138). RG-31 e RG-32 continuam como registros presentes sem formulação original e ainda não receberam crosswalk individual. O índice declara 149 registros efetivos no corpus; não confundir esse número com as 151 posições nominais revisadas. Nenhum crosswalk prova implementação, teste ou runtime.
+
+
+## CCRO-FAITH-001 — crosswalk de implementação
+
+- [Crosswalk de implementação CCRO-FAITH-001](SOUL-CCRO-FAITH-RULE-IMPLEMENTATION-CROSSWALK-2026-12-26.md)
+
+A correção da fé é **uma regra principal**, com cinco requisitos operacionais FAI-001..005 e três referências bíblicas para estudo (Mateus 17:20, Lucas 17:6, João 14:12). O crosswalk inspecionou oito arquivos N01: existe infraestrutura genérica parcial de memória, finding/proveniência e transporte, mas não foi localizada semântica tipada de fé/claim. Contrato EpistemicClaim está PROJETADO, não implementado. Owner semântico, aprovações, código, testes e runtime nos oito participantes permanecem pendentes.
+
+**Reconciliação direta do índice:** 149 registros computados (148 reportados no campo histórico); 151 posições nominais em crosswalk, 147 registros presentes cobertos, RG-31/32 ainda sem crosswalk individual, 4 referências RG-135..138 ausentes. Dos 147 registros crosswalkados: 66 COBERTA_DOCUMENTAL, 70 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE. O índice registra zero ciclos individuais executados.
