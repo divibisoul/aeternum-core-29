@@ -36,7 +36,7 @@ Default listener: `0.0.0.0:8080`.
 - `POST /mesh/in`
 - `POST /mesh/out`
 
-Configure peer endpoints with `SOUL_MESH_N02_URL` through `SOUL_MESH_N06_URL`. Remote Mesh traffic requires `SOUL_MESH_SECRET` or `SOUL_MESH_HMAC_SECRET`; without a configured secret, Mesh requests fail closed. Peer registration requires a dedicated `SOUL_MESH_N01_REGISTRATION_TOKEN` of at least 32 characters. Never store either credential in source control. The wrapper exposes the public listener; its internal child server is loopback-bound.
+Configure peer endpoints with `SOUL_MESH_N02_URL` through `SOUL_MESH_N07_URL`. Remote Mesh traffic requires `SOUL_MESH_SECRET` or `SOUL_MESH_HMAC_SECRET`; without a configured secret, Mesh requests fail closed. Peer registration requires a dedicated `SOUL_MESH_N01_REGISTRATION_TOKEN` of at least 32 characters. Never store either credential in source control. The wrapper exposes the public listener; its internal child server is loopback-bound.
 
 N01 provides discovery, registration, delegation, retry/circuit protection and ordered `mesh.combo` workflows. Specialized capabilities remain owned by their respective nuclei; N01 orchestrates rather than replacing them.
 
