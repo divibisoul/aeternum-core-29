@@ -75,6 +75,19 @@ try {
   const unsignedResponse = await json(await fetch(`${baseUrl}/api/soul-mesh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(unsignedProbe) }));
   if (unsignedResponse.status !== 400 || unsignedResponse.body.error !== 'MESH_HMAC_INVALID') throw new Error(`N01_UNSIGNED_MESH_REQUEST_NOT_REJECTED:${JSON.stringify(unsignedResponse)}`);
 
+  const invalidN07ResponseMessage = signN07Response({
+    protocol: 'soul-mesh/1', contractVersion: '1.1.0', id: crypto.randomUUID(),
+    correlationId: crypto.randomUUID(), source: 'N07', target: 'N01', kind: 'response',
+    capability: 'neural.forward', payload: { status: 'tampered', values: [] }, timestamp: Date.now(),
+  });
+  invalidN07ResponseMessage.hmac = '0'.repeat(64);
+  const invalidN07Response = await json(await fetch(`${baseUrl}/api/soul-mesh`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(invalidN07ResponseMessage),
+  }));
+  if (invalidN07Response.status !== 502 || invalidN07Response.body.error !== 'N07_RESPONSE_HMAC_INVALID') {
+    throw new Error(`N01_INVALID_N07_RESPONSE_SIGNATURE_NOT_REJECTED:${JSON.stringify(invalidN07Response)}`);
+  }
+
   const n07CorrelationId = crypto.randomUUID();
   const n07ResponseMessage = signN07Response({
     protocol: 'soul-mesh/1', contractVersion: '1.1.0', id: crypto.randomUUID(),
@@ -123,7 +136,7 @@ try {
 
   for (const [name, ok] of Object.entries(checks)) if (!ok) throw new Error(`N01_LOCAL_CONTRACT_${name.toUpperCase()}_FAILED:${JSON.stringify(body)}`);
 
-  console.log(JSON.stringify({ stage: 'N01_LOCAL_RUNTIME_CONTRACT', ok: true, health: true, discovery: true, registration: true, unauthenticatedRegistrationRejected: true, invalidRegistrationTokenRejected: true, unsignedMeshRejected: true, n07ResponseRoute: true, superGpuLocalExecutorGuard: true, message: checks, correlationId, n07CorrelationId }, null, 2));
+  console.log(JSON.stringify({ stage: 'N01_LOCAL_RUNTIME_CONTRACT', ok: true, health: true, discovery: true, registration: true, unauthenticatedRegistrationRejected: true, invalidRegistrationTokenRejected: true, unsignedMeshRejected: true, invalidN07ResponseRejected: true, n07ResponseRoute: true, superGpuLocalExecutorGuard: true, message: checks, correlationId, n07CorrelationId }, null, 2));
 } finally {
   child.kill('SIGTERM');
   setTimeout(() => child.kill('SIGKILL'), 2_000).unref();
