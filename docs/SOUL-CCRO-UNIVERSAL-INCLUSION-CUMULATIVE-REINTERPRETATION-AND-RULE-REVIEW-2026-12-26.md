@@ -191,3 +191,10 @@ A nova formulação amplia A–J e os critérios existentes em quatro pontos exp
 O Campo inclui a investigação de si mesmo; a Regra de Ouro acolhe sem aprovar automaticamente; o discernimento verifica compatibilidade e efeitos; cada manifestação retorna como fruto; cada fruto amplia a percepção dos fundamentos; e cada nova leitura preserva a genealogia do degrau anterior.
 
 **A inclusão é universal como possibilidade de investigação; a manifestação permanece proporcional, autorizada e verificável. A evolução é cumulativa: nenhum degrau é apagado, e nenhuma compreensão antiga fica imune à revisão.**
+
+## 12. Crosswalks individuais publicados
+
+- [RG-00..RG-30](SOUL-CCRO-RG-CROSSWALK-BATCH-00-30-2026-12-26.md): 31 IDs — 15 COBERTA_DOCUMENTAL, 14 PARCIAL, 2 LACUNA.
+- [RG-33..RG-64](SOUL-CCRO-RG-CROSSWALK-BATCH-33-64-2026-12-26.md): 32 IDs — 15 COBERTA_DOCUMENTAL, 15 PARCIAL, 2 LACUNA.
+
+Os estados são documentais. RG-31, RG-32 e RG-99..RG-102 continuam sem formulação original no índice; RG-135..RG-138 permanecem referências não registradas. Próximo lote: RG-65..RG-98.
