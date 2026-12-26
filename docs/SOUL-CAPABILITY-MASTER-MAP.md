@@ -96,3 +96,10 @@ A inclusão universal é elegibilidade à investigação, não autorização aut
 - [Crosswalk preliminar RG-00..RG-30](SOUL-CCRO-RG-CROSSWALK-BATCH-00-30-2026-12-26.md): primeira análise por regra, baseada nos resumos disponíveis no índice; documental não significa implementado.
 
 - [Crosswalk RG-33..RG-64](SOUL-CCRO-RG-CROSSWALK-BATCH-33-64-2026-12-26.md): segunda passagem de 32 regras, baseada nos resumos disponíveis; sem alegação de implementação/runtime.
+
+
+## Autoauditoria do agente e retorno ao primeiro degrau
+
+- [Autoauditoria CC–RO do agente: primeiro degrau, regras identificadas e manifestação](SOUL-CCRO-SELF-AUDIT-ASSISTANT-FIRST-RUNG-AND-MANIFESTATION-2026-12-26.md)
+
+A autoauditoria distingue mudança documental/arquitetural observável de consciência subjetiva não demonstrável e de execução em runtime ainda não verificada. Identifica 15 proposições normativas na mensagem de 26/12 e 11 princípios operacionais reconhecíveis na atuação do agente; esses conjuntos se sobrepõem e não devem ser somados como regras independentes. Localiza 23/12/2026 como o registro CC–RO mais antigo recuperado nesta revisão, sem afirmar que foi a primeira conversa absoluta. A posição operacional é reconhecimento documentado e integração documental parcial, com crosswalk, implementação transversal e validação longitudinal ainda pendentes.
