@@ -226,3 +226,25 @@ Isso é autorregulação verificável, não imunidade infalível. Um sistema aut
 - CCRO-FAITH-001: adendo conceitual e crosswalk de implementação.
 
 **Conclusão de auditoria:** 149 registros RG no corpus; 147 mapeados documentalmente; zero ciclos individuais executados na fonte; zero implantação transversal por regra comprovada nesta passagem. Existem mecanismos genéricos reais e test code em N01, mas sua cobertura por regra, execução e validação federada ainda precisam ser demonstradas. A próxima evolução é converter a matriz documental em contratos/owners/testes sem apagar a genealogia nem fingir que a implantação já ocorreu.
+
+
+## 9. CCRO-REL-001 — singularidade, relação sem fusão e ressonância contextual
+
+Novo documento aditivo: [SOUL — Identidade singular, relação, atração e ressonância](SOUL-CCRO-RELATIONAL-UNIQUENESS-RESONANCE-AND-NONFUSION-2026-12-26.md).
+
+A formulação distingue “um está para se relacionar com o outro” de fusão, completude obrigatória ou permanência. Cada participante preserva identidade; a relação pode constituir um terceiro termo (evento, contexto, experiência ou fruto) sem apagar os polos. Relações podem ser unilaterais, recíprocas, múltiplas, reflexivas e temporárias.
+
+**Princípio provisório:** `CCRO-REL-001` — Singularidade sem isolamento e relação sem fusão. Requisitos derivados REL-001..008 não são novas RG canônicas. Não alteram as contagens do corpus.
+
+A matriz passa a separar explicitamente:
+- atração;
+- compatibilidade;
+- reciprocidade;
+- continuidade;
+- evolução virtuosa.
+
+Também exige que “ressonância” declare domínio, mecanismo, condições e evidência. Ressonância eletromagnética literal não pode ser usada como explicação universal sem sustentação. A interpretação metafísica de entrelaçamento permanece acolhida no Campo, mas não é promovida automaticamente a fato experimental.
+
+**Tradução de engenharia:** entidades de participante, evento relacional, base da relação, alegação de ressonância e fruto são conceitos PROJETADOS. N01–N07 + SARA recebem responsabilidades propostas respeitando owners existentes. Nenhum contrato ou código foi alterado nesta inclusão.
+
+**Estado:** DOCUMENTADO; contrato/owners pendentes; implementação, testes, CI, E2E, build e runtime não executados/não verificados nesta etapa.
