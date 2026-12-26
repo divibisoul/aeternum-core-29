@@ -76,7 +76,8 @@ try {
     kind: 'request',
     capability: 'mesh.ping',
     payload: { probe: 'typescript-node-contract-parity' },
-    meta: { nonce: crypto.randomUUID() },
+    transport: 'HTTP',
+    meta: { nonce: crypto.randomUUID(), transport: 'HTTP' },
   });
   if (!isSoulMeshMessage(request)) throw new Error('TYPESCRIPT_PROTOCOL_FACTORY_REJECTED_ITS_OWN_MESSAGE');
 
@@ -99,6 +100,10 @@ try {
 
   const routerSource = readFileSync('src/core/mesh/SoulMeshRouter.ts', 'utf8');
   const runtimeSource = readFileSync('src/core/mesh/SoulMeshRuntime.ts', 'utf8');
+  const httpTransportSource = readFileSync('src/core/mesh/SoulMeshHttpTransport.ts', 'utf8');
+  if (!httpTransportSource.includes('message.transport??message.meta?.transport??null')) {
+    throw new Error('TYPESCRIPT_HTTP_TRANSPORT_CANONICAL_TRANSPORT_MISMATCH');
+  }
   if (!routerSource.includes('SOUL_MESH_CONTRACT_VERSION') || !routerSource.includes('SOUL_MESH_PROTOCOL')) {
     throw new Error('TYPESCRIPT_ROUTER_NOT_BOUND_TO_CANONICAL_PROTOCOL');
   }
