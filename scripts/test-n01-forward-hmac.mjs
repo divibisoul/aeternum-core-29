@@ -6,6 +6,7 @@ const secret = 'n01-forward-response-hmac-test-secret-32-bytes';
 const n01Port = 19130;
 const n05Port = 19131;
 const n02Port = 19132;
+const n02RegistrationToken = 'n02-peer-registration-token-32-bytes-long-abc';
 const n01Url = `http://127.0.0.1:${n01Port}`;
 const n05Url = `http://127.0.0.1:${n05Port}`;
 const n02Url = `http://127.0.0.1:${n02Port}`;
@@ -117,12 +118,26 @@ const child = spawn(process.execPath, ['scripts/soul-mesh-server.mjs'], {
     SOUL_MESH_N01_HOST: '127.0.0.1',
     SOUL_MESH_N05_URL: n05Url,
     SOUL_MESH_N02_URL: n02Url,
+    SOUL_MESH_N02_REGISTRATION_TOKEN: n02RegistrationToken,
   },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 
 try {
   await waitForServer(n01Url, child);
+
+  const registration = await fetch(`${n01Url}/mesh/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${n02RegistrationToken}` },
+    body: JSON.stringify({
+      nucleus: 'N02',
+      endpoint: n02Url,
+      capabilities: ['ai.generate', 'inference.reason', 'mesh.ping'],
+    }),
+  });
+  if (registration.status !== 200) {
+    throw new Error(`N02_FALLBACK_PEER_REGISTRATION_FAILED:${registration.status}:${await registration.text()}`);
+  }
 
   const good = makeRequest('inference.reason', 'correlation-good-response');
   const goodResponse = await fetch(`${n01Url}/api/soul-mesh`, {
@@ -138,6 +153,10 @@ try {
   const goodBody = await goodResponse.json();
   if (goodResponse.status !== 200 || goodBody.kind !== 'response' || goodBody.payload?.response?.payload?.nucleus !== 'N05') {
     throw new Error(`N01_CANONICAL_OWNER_FORWARD_FAILED:${goodResponse.status}:${JSON.stringify(goodBody)}`);
+  }
+  const goodNonce = String(goodBody.nonce || goodBody.meta?.nonce || '');
+  if (!goodNonce || goodBody.hmac !== sign(goodBody, goodNonce)) {
+    throw new Error('N01_OUTBOUND_RESPONSE_WAS_NOT_CANONICALLY_SIGNED');
   }
   if (n05.seen.requests !== 1 || n02.seen.requests !== 0) {
     throw new Error(`N01_OWNER_SELECTION_USED_FALLBACK_BEFORE_PRIMARY:${JSON.stringify({ n05: n05.seen, n02: n02.seen })}`);
