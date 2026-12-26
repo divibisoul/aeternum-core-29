@@ -9,6 +9,8 @@ on:
       - 'scripts/test-n01-protocol-hmac.mjs'
       - 'scripts/test-n01-registration-auth.mjs'
       - 'scripts/test-n01-forward-hmac.mjs'
+      - 'scripts/test-soul-supergpu-fallback.mjs'
+      - 'scripts/soul-supergpu.mjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/n01-mesh-security.yml'
@@ -48,6 +50,8 @@ jobs:
         run: npm run mesh:registration:unit
       - name: Verify canonical owner routing and response authentication
         run: npm run mesh:forward:unit
+      - name: Verify SuperGPU owner-first fallback
+        run: npm run mesh:supergpu:fallback:unit
       - name: Verify Mesh transport and health contracts
         run: |
           npm run mesh:transport:unit
