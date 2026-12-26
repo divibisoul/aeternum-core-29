@@ -160,7 +160,11 @@ async function proxy(req, res) {
           });
           return;
         }
-        if (SECRET && SECRET.length >= 16) verifyN07Response(message);
+        if (!SECRET || SECRET.length < 16) {
+          writeDirect(res, 503, { error: 'SOUL_MESH_SECRET_NOT_CONFIGURED' });
+          return;
+        }
+        verifyN07Response(message);
         writeDirect(res, message.kind === 'error' ? 502 : 200, message);
         return;
       }
