@@ -59,7 +59,8 @@ function canonicalLegacyResponse(body,nonce){ return JSON.stringify({
   version:'1.0', contractVersion:body.contractVersion, messageId:body.id, source:body.source,
   target:body.target, timestamp:body.timestamp, nonce, correlationId:body.correlationId,
   type:body.kind==='error'?'ERROR':'TASK_RESULT',
-  payload:{capability:body.capability??'',payload:body.payload??{}}
+  payload:{capability:body.capability??'',payload:body.payload??{}},
+  operation:body.operation, metadata:body.metadata
 }); }
 function canonicalProtocolResponse(body,nonce){ return JSON.stringify({
   protocol:body.protocol, contractVersion:body.contractVersion, id:body.id,
@@ -80,7 +81,7 @@ function verifyProtocolResponse(response,request,target,legacy=false){
   }
   const nonce=String(response.nonce||response.meta?.nonce||'');
   const signature=String(response.hmac||'');
-  if(!nonce || response.meta?.nonce!==nonce || !/^[0-9a-f]{64}$/i.test(signature)) throw new Error('MESH_RESPONSE_HMAC_MISSING');
+  if(!nonce || (legacy ? (response.meta?.nonce && response.meta.nonce!==nonce) : response.meta?.nonce!==nonce) || !/^[0-9a-f]{64}$/i.test(signature)) throw new Error('MESH_RESPONSE_HMAC_MISSING');
   nonceCleanup();
   if(seenNonces.has(nonce)) throw new Error('MESH_RESPONSE_REPLAY_DETECTED');
   const canonical=legacy?canonicalLegacyResponse(response,nonce):canonicalProtocolResponse(response,nonce);
