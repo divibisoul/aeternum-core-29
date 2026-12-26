@@ -71,7 +71,9 @@ function canonicalProtocolResponse(body,nonce){ return JSON.stringify({
 function verifyProtocolResponse(response,request,target,legacy=false){
   if(!response || response.protocol!==PROTOCOL || response.contractVersion!==CONTRACT_VERSION ||
     response.source!==target || response.target!==SELF ||
-    response.correlationId!==request.correlationId || response.capability!==request.capability ||
+    response.correlationId!==request.correlationId ||
+    (!legacy && response.capability!==request.capability) ||
+    (legacy && response.capability && response.capability!==request.capability) ||
     !['response','error'].includes(response.kind)) throw new Error('MESH_RESPONSE_ENVELOPE_MISMATCH');
   const timestamp=Number(response.timestamp);
   if(!Number.isFinite(timestamp) || Math.abs(Date.now()-timestamp)>MAX_CLOCK_SKEW_MS) throw new Error('MESH_RESPONSE_TIMESTAMP_INVALID');
