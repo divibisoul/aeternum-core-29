@@ -47,6 +47,7 @@ The router forwards the original correlation ID and changes source/target to rep
 
 - The public wrapper may bind to the configured public interface; the internal child Mesh server binds to `127.0.0.1` only.
 - Protocol Mesh ingress fails closed when `SOUL_MESH_SECRET` or `SOUL_MESH_HMAC_SECRET` is absent.
+- The wrapper's intercepted N07→N01 callback also fails closed without a sufficiently long HMAC secret and always verifies the response signature before returning it.
 - Peer registration requires `SOUL_MESH_N01_REGISTRATION_TOKEN` (minimum 32 characters); missing configuration disables registration, and missing/invalid bearer credentials are rejected.
 - The generated peer heartbeat token remains in process memory. Restart recovery/re-registration and token rotation are not durably implemented.
 - `GET /mesh/health`, `GET /mesh/discovery` and fusion snapshots remain unauthenticated for existing probes. Their disclosure scope and network exposure require explicit deployment policy.
