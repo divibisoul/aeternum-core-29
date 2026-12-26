@@ -20,7 +20,7 @@ The only requirement is having Node.js & npm installed.
 
 ## SOUL Mesh N01
 
-This repository contains the N01 coordination layer for the six-nucleus Soul system. Existing UI and bridge code remain intact. The executable Mesh gateway is started with:
+This repository contains the N01 coordination layer for the seven-nucleus SOUL system (N01–N07). Existing UI and bridge code remain intact. The executable Mesh gateway is started with:
 
 ```sh
 npm run mesh:n01
