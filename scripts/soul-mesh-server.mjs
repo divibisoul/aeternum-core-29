@@ -47,7 +47,7 @@ function clareiraMetrics() {
 function normalizeUrl(value) { return typeof value === 'string' ? value.trim().replace(/\/$/, '') : ''; }
 function verifyPeerRegistrationAuthorization(req) {
   if (REGISTRATION_TOKEN.length < 32) return false;
-  const provided = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+  const provided = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const expected = Buffer.from(REGISTRATION_TOKEN, 'utf8');
   const actual = Buffer.from(provided, 'utf8');
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
