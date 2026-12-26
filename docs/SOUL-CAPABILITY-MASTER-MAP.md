@@ -92,3 +92,5 @@ The Android/Web project in N01 is not discarded. The Android side remains the na
 - [Adendo — Inclusão Universal, Reinterpretação Cumulativa e Auditoria Integral de Regras](SOUL-CCRO-UNIVERSAL-INCLUSION-CUMULATIVE-REINTERPRETATION-AND-RULE-REVIEW-2026-12-26.md)
 
 A inclusão universal é elegibilidade à investigação, não autorização automática para ingerir, aprovar, persistir ou executar. O Campo inclui observador, ferramenta, relação, consequência e fruto na própria investigação. A Lei da Reinterpretação Cumulativa exige revisitar regras e degraus preservando formulações e genealogias anteriores. O inventário individual RG→SOUL está em andamento; não declarar cobertura integral até concluir o crosswalk por regra, owner, contrato e evidência.
+
+- [Crosswalk preliminar RG-00..RG-30](SOUL-CCRO-RG-CROSSWALK-BATCH-00-30-2026-12-26.md): primeira análise por regra, baseada nos resumos disponíveis no índice; documental não significa implementado.
