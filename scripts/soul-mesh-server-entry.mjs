@@ -10,7 +10,7 @@ const SECRET = String(process.env.SOUL_MESH_SECRET || process.env.SOUL_MESH_HMAC
 const PROTOCOL = 'soul-mesh/1';
 const CONTRACT_VERSION = '1.1.0';
 const child = spawn(process.execPath, ['scripts/soul-mesh-server.mjs'], {
-  env: { ...process.env, SOUL_MESH_N01_PORT: String(internalPort) },
+  env: { ...process.env, SOUL_MESH_N01_PORT: String(internalPort), SOUL_MESH_N01_HOST: '127.0.0.1' },
   stdio: 'inherit',
 });
 
