@@ -1,0 +1,51 @@
+name: N01 Mesh Security Boundary
+
+on:
+  push:
+    branches:
+      - fix/n01-mesh-registration-and-response-auth-20261226
+    paths:
+      - 'scripts/soul-mesh-server.mjs'
+      - 'scripts/test-n01-protocol-hmac.mjs'
+      - 'scripts/test-n01-registration-auth.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/n01-mesh-security.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'scripts/soul-mesh-server.mjs'
+      - 'scripts/test-n01-protocol-hmac.mjs'
+      - 'scripts/test-n01-registration-auth.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/n01-mesh-security.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: n01-mesh-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify protocol HMAC and replay protection
+        run: npm run mesh:protocol:hmac
+      - name: Verify authenticated peer registration
+        run: npm run mesh:registration:unit
+      - name: Verify Mesh transport and health contracts
+        run: |
+          npm run mesh:transport:unit
+          npm run mesh:health:unit
