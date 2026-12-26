@@ -55,6 +55,16 @@ The router forwards the original correlation ID and changes source/target to rep
 
 **Evidence state:** source files and contract checks updated on branch `ccro-n01-security-hardening-20261226`; no Node test, CI, deployment or live penetration test executed in this session.
 
+
+## Canonical CC–RO foundation
+
+- [Canonical triune, dual and retro-evolutionary foundation](docs/SOUL-CCRO-CANONICAL-TRIUNE-DUAL-RETROEVOLUTIONARY-FOUNDATION-2026-12-26.md)
+- [Relational capability architecture](docs/SOUL-CCRO-RELATIONAL-CAPABILITY-ARCHITECTURE-2026-12-26.md)
+
+The foundation is an additive governance/architecture overlay. It preserves the prior relational architecture, all nucleus owners and existing findings. It does not imply that the proposed relational envelope, 3×1 evidence model, prevention cycle or acceptance criteria are already implemented or runtime-validated.
+
+The canonical A–J source text is preserved in full. Technical translation must keep metaphysical/spiritual foundations distinct from philosophical interpretation, hypothesis, projected software mechanisms, implementation and measured behavior.
+
 ## Runtime truth
 
 Code deployment is verified in GitHub. Live N01↔N06 traffic is only considered proven when `npm run mesh:health` executes with both runtimes available and reports `N01_N06_E2E: ok=true`.
