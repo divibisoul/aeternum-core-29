@@ -8,6 +8,7 @@ on:
       - 'scripts/soul-mesh-server.mjs'
       - 'scripts/test-n01-protocol-hmac.mjs'
       - 'scripts/test-n01-registration-auth.mjs'
+      - 'scripts/test-n01-forward-hmac.mjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/n01-mesh-security.yml'
@@ -45,6 +46,8 @@ jobs:
         run: npm run mesh:protocol:hmac
       - name: Verify authenticated peer registration
         run: npm run mesh:registration:unit
+      - name: Verify canonical owner routing and response authentication
+        run: npm run mesh:forward:unit
       - name: Verify Mesh transport and health contracts
         run: |
           npm run mesh:transport:unit
