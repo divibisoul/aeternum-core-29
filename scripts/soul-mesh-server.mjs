@@ -131,7 +131,7 @@ function staticOwnerForCapability(capability){
   if(capability?.startsWith('document.')||capability?.startsWith('tool:')||capability?.startsWith('tool.')||capability?.startsWith('artifact.')) return 'N04';
   if(capability?.startsWith('orchestration.')||capability?.startsWith('dispatch.')) return 'N05';
   if(capability?.startsWith('pilot.')||capability?.startsWith('cognitive.')||capability?.startsWith('support.')) return 'N06';
-  if(capability?.startsWith('routing.')||capability?.startsWith('discovery.')||capability?.startsWith('memory.')||capability?.startsWith('supergpu.')||capability?.startsWith('federation.')) return 'N07';
+  if(capability?.startsWith('routing.')||capability?.startsWith('discovery.')||capability?.startsWith('memory.')||capability?.startsWith('supergpu.')||capability?.startsWith('federation.')||capability?.startsWith('external.')||capability?.startsWith('soul.')) return 'N07';
   return null;
 }
 function fallbackPeersForCapability(capability){
@@ -141,6 +141,7 @@ function fallbackPeersForCapability(capability){
 function peerMayAdvertiseCapability(peerId,capability){
   if(typeof capability!=='string'||!capability.trim()) return false;
   if(capability.startsWith('mesh.')) return true;
+  if(capability.startsWith('sara.')) return peerId==='N07';
   const owner=staticOwnerForCapability(capability);
   return owner===peerId||fallbackPeersForCapability(capability).includes(peerId);
 }
@@ -152,6 +153,11 @@ function validatePeerCapabilities(peerId,capabilities){
 }
 function configuredPeerEndpoint(peerId){
   return normalizeUrl(process.env[`SOUL_MESH_${peerId}_URL`]);
+}
+function secureTokenEqual(expected,provided){
+  const a=Buffer.from(String(expected||''),'utf8');
+  const b=Buffer.from(String(provided||''),'utf8');
+  return a.length>0&&a.length===b.length&&crypto.timingSafeEqual(a,b);
 }
 function registrationAuthorization(req,peerId){
   const expected=String(process.env[`SOUL_MESH_${peerId}_REGISTRATION_TOKEN`]||'').trim();
