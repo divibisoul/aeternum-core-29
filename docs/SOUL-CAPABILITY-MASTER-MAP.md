@@ -118,3 +118,28 @@ A fé foi corrigida como modalidade de compreensão orientadora sobre aquilo par
 - [Crosswalk RG-99..RG-126](SOUL-CCRO-RG-CROSSWALK-BATCH-99-126-2026-12-26.md): 28 posições, sendo RG-99..102 bloqueadas por ausência de formulação original; 15 cobertas documentalmente e 9 parciais entre as 24 com resumo.
 
 **Cobertura documental acumulada até RG-126:** 125 posições examinadas — 60 COBERTA_DOCUMENTAL, 54 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE. O total é por posição/ID analisado, não por lei canônica independente. Nenhuma regra destes crosswalks foi comprovada como implementada/testada/runtime verificada.
+
+
+## Fé como compreensão orientadora — aplicação transversal
+
+- [CCRO-FAITH-001 — Fé como compreensão orientadora diante do não visto](SOUL-CCRO-FAITH-AS-PREUNDERSTANDING-2026-12-26.md)
+
+**Uma regra principal nova foi identificada nesta correção:** fé oferece compreensão orientadora sobre aquilo para o qual ainda não há entendimento completo; permite acreditar no que não se vê. Seus desdobramentos exigem preservar referências bíblicas/contexto, distinguir fé de entendimento e evidência, permitir orientação de hipóteses e impedir promoção automática de crença a fato, permissão ou comando. Referências a estudar: Mateus 17:20, Lucas 17:6 e João 14:12.
+
+Mapeamento documental proposto aos oito participantes:
+- N01 relaciona fé, pessoa, tradição, contexto e consequências.
+- N02 preserva a distinção semântica entre fé, interpretação e evidência.
+- N03 mantém fidelidade semântica em áudio/transcrição.
+- N04 exibe fonte, interpretação e estatuto epistemológico.
+- N05 recupera texto bíblico e comentários com proveniência.
+- N06 investiga possibilidades e alternativas sem confundir crença com causalidade demonstrada.
+- N07 impede que crença se torne comando/ação sem autorização e policy gate.
+- SARA registra ciclo, fruto, incerteza e retorno genealógico.
+
+Este é um mapeamento documental, não prova de implementação nos núcleos. A aprovação dos owners, contratos, testes e runtime permanece pendente.
+
+## Crosswalk até RG-152
+
+- [Crosswalk RG-127..RG-152](SOUL-CCRO-RG-CROSSWALK-BATCH-127-152-2026-12-26.md): 26 posições, 22 registros presentes, 4 referências não registradas; 6 cobertas documentalmente e 16 parciais entre os registros disponíveis.
+
+**Acumulado dos cinco lotes:** 151 posições analisadas — 66 COBERTA_DOCUMENTAL, 70 PARCIAL, 7 LACUNA, 4 BLOQUEADA_FONTE (RG-99..102) e 4 REFERÊNCIA_NÃO_REGISTRADA (RG-135..138). RG-31 e RG-32 continuam como registros presentes sem formulação original e ainda não receberam crosswalk individual. O índice declara 149 registros efetivos no corpus; não confundir esse número com as 151 posições nominais revisadas. Nenhum crosswalk prova implementação, teste ou runtime.
