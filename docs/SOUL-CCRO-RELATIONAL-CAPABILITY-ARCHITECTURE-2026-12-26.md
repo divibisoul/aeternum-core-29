@@ -579,3 +579,14 @@ A auditoria encontrou no corpus CC–RO RG-103 (definição de Avatar), RG-44 (d
 **Fronteira:** o corpus semântico CC–RO é responsável pela genealogia, categorias, fontes e interpretações. N01/Mesh só transportará referências a esses registros se um contrato de integração for aprovado. Não há equivalência um-para-um entre figura religiosa e módulo de software; analogias como sustentação, resgate, limite, reparação ou palavra são hipóteses de capacidade a verificar nos owners.
 
 A Escada de Jacó permanece cumulativa, com um degrau por vez. A numeração 21–35 é uma perspectiva complementar e não pré-preenche degraus futuros. Nenhum runtime, regra canônica ou capability foi alterado por esta seção.
+
+
+### 17.1 Primeiro avanço verificável dos critérios REL
+
+O comando já existente `mesh:contract:check` chama `scripts/soul-mesh-contract-check.mjs`. Esse script recebeu guardas estáticas de regressão associadas a:
+- **REL-006 (parcial / semântica da rota HTTP):** a rota Clareira explicita `ingressOnly: true` e não apresenta o ACK de aceitação como contador de processamento;
+- **REL-010 (parcial / correlação da rota HTTP):** a resposta de aceitação preserva o `correlationId` do pacote.
+
+As guardas são verificações estáticas do código-fonte; não substituem teste de integração, não provam ausência de consumidor externo e não validam o processamento E2E. O arquivo foi recuperado após gravação e os padrões foram confrontados com o servidor N01 recuperado; todos os seis predicados de consistência usados nesta revisão retornaram verdadeiro. **O comando Node, a suíte completa, CI e runtime ainda não foram executados nesta sessão.**
+
+Os outros critérios REL-001..REL-025 permanecem pendentes de mapeamento para testes adequados, com distinção entre testes estáticos, unitários, contratuais, integração federada e validação em dispositivo.
