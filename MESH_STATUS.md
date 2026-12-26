@@ -43,6 +43,17 @@ The router forwards the original correlation ID and changes source/target to rep
 - payload limit of 2 MB
 - optional HMAC-SHA256 via `SOUL_MESH_SECRET`
 
+## Security boundary — source-level hardening in this branch
+
+- The public wrapper may bind to the configured public interface; the internal child Mesh server binds to `127.0.0.1` only.
+- Protocol Mesh ingress fails closed when `SOUL_MESH_SECRET` or `SOUL_MESH_HMAC_SECRET` is absent.
+- Peer registration requires `SOUL_MESH_N01_REGISTRATION_TOKEN` (minimum 32 characters); missing configuration disables registration, and missing/invalid bearer credentials are rejected.
+- The generated peer heartbeat token remains in process memory. Restart recovery/re-registration and token rotation are not durably implemented.
+- `GET /mesh/health`, `GET /mesh/discovery` and fusion snapshots remain unauthenticated for existing probes. Their disclosure scope and network exposure require explicit deployment policy.
+- `POST /api/soul-intake` is still unauthenticated in the inspected source and invokes the configured inference provider. No in-repository caller was found by the source search. Do not expose it publicly until an owner-approved authentication/rate-limit policy and compatibility tests exist.
+
+**Evidence state:** source files and contract checks updated on branch `ccro-n01-security-hardening-20261226`; no Node test, CI, deployment or live penetration test executed in this session.
+
 ## Runtime truth
 
 Code deployment is verified in GitHub. Live N01↔N06 traffic is only considered proven when `npm run mesh:health` executes with both runtimes available and reports `N01_N06_E2E: ok=true`.
