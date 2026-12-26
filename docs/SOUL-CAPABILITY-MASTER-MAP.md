@@ -159,3 +159,10 @@ A correção da fé é **uma regra principal**, com cinco requisitos operacionai
 - [Matriz de manifestação federada, reconciliação do corpus e uso das regras](SOUL-CCRO-RULE-MANIFESTATION-FEDERATED-MATRIX-2026-12-26.md)
 
 A matriz reconcilia diretamente o índice-fonte: 149 registros RG computados (148 reportados historicamente), 153 posições nominais, 4 referências não registradas, 6 formulações canônicas ausentes, 147 registros com crosswalk individual e RG-31/32 ainda sem crosswalk. Dos 147: 66 COBERTA_DOCUMENTAL, 70 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE. O índice registra zero ciclos individuais executados. A matriz distingue mecanismos genéricos existentes em código de implantação específica por regra e runtime comprovado; não declara implantação transversal. Ela também detalha a responsabilidade proposta de N01–N07 + SARA e a manifestação de CCRO-FAITH-001.
+
+
+## Modelo relacional expandido — singularidade, dualidade, frutos e expansão radial
+
+- [Adendo CC–RO: singularidade, dualidade, frutos e expansão radial](SOUL-CCRO-RELATIONAL-SINGULARITY-DUALITY-FRUITS-RADIAL-EXPANSION-2026-12-26.md)
+
+O adendo preserva a distinção entre singularidade e semelhança, atração e permanência, relação e fruto, dualidade e identidade. Campo e Regra de Ouro são princípios internos ao Campo e submetidos à própria auditoria. A expansão radial é proposta de representação cumulativa, não geometria final. REL-001..014 são IDs provisórios locais, não novas RG canônicas. O mapeamento N01–N07 + SARA é proposto e sujeito a owner review; não prova implementação.
