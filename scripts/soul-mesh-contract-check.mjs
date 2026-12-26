@@ -29,6 +29,10 @@ assert.match(serverSource, /INVALID_PEER_REGISTRATION_AUTH/,
   'N01 registration: unauthenticated peer registration rejection is missing');
 assert.match(serverSource, /MESH_HMAC_SECRET_NOT_CONFIGURED/,
   'N01 Mesh: missing HMAC secret must fail closed');
+assert.match(entrySource, /if \(!SECRET \|\| SECRET\.length < 16\)/,
+  'N01 wrapper: N07 response callback must fail closed when Mesh HMAC secret is missing or too short');
+assert.match(entrySource, /verifyN07Response\(message\);/,
+  'N01 wrapper: intercepted N07 responses must always be HMAC-verified');
 assert.match(serverSource, /if\(!PEER_IDS\.includes\(body\.nucleus\)\|\|!normalizeUrl\(body\.endpoint\)\)/,
   'N01 registration: structural peer validation is not based on the canonical peer set');
 assert.match(serverSource, /if\(!PEER_IDS\.includes\(id\)\|\|!expected\|\|provided!==expected\)/,
