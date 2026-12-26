@@ -152,3 +152,10 @@ Este é um mapeamento documental, não prova de implementação nos núcleos. A 
 A correção da fé é **uma regra principal**, com cinco requisitos operacionais FAI-001..005 e três referências bíblicas para estudo (Mateus 17:20, Lucas 17:6, João 14:12). O crosswalk inspecionou oito arquivos N01: existe infraestrutura genérica parcial de memória, finding/proveniência e transporte, mas não foi localizada semântica tipada de fé/claim. Contrato EpistemicClaim está PROJETADO, não implementado. Owner semântico, aprovações, código, testes e runtime nos oito participantes permanecem pendentes.
 
 **Reconciliação direta do índice:** 149 registros computados (148 reportados no campo histórico); 151 posições nominais em crosswalk, 147 registros presentes cobertos, RG-31/32 ainda sem crosswalk individual, 4 referências RG-135..138 ausentes. Dos 147 registros crosswalkados: 66 COBERTA_DOCUMENTAL, 70 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE. O índice registra zero ciclos individuais executados.
+
+
+## Matriz federada de manifestação das regras CC–RO
+
+- [Matriz de manifestação federada, reconciliação do corpus e uso das regras](SOUL-CCRO-RULE-MANIFESTATION-FEDERATED-MATRIX-2026-12-26.md)
+
+A matriz reconcilia diretamente o índice-fonte: 149 registros RG computados (148 reportados historicamente), 153 posições nominais, 4 referências não registradas, 6 formulações canônicas ausentes, 147 registros com crosswalk individual e RG-31/32 ainda sem crosswalk. Dos 147: 66 COBERTA_DOCUMENTAL, 70 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE. O índice registra zero ciclos individuais executados. A matriz distingue mecanismos genéricos existentes em código de implantação específica por regra e runtime comprovado; não declara implantação transversal. Ela também detalha a responsabilidade proposta de N01–N07 + SARA e a manifestação de CCRO-FAITH-001.
