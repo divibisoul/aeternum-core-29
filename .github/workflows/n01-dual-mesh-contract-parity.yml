@@ -1,0 +1,52 @@
+name: N01 Dual Mesh Contract Parity
+
+on:
+  push:
+    branches:
+      - test/n01-dual-mesh-contract-parity-20261226
+    paths:
+      - 'src/core/mesh/**'
+      - 'scripts/soul-mesh-server*.mjs'
+      - 'scripts/soul-mesh-dual-runtime-contract-check.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/n01-dual-mesh-contract-parity.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/core/mesh/**'
+      - 'scripts/soul-mesh-server*.mjs'
+      - 'scripts/soul-mesh-dual-runtime-contract-check.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/n01-dual-mesh-contract-parity.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Exercise TypeScript protocol against live Node gateway
+        run: node --experimental-strip-types scripts/soul-mesh-dual-runtime-contract-check.mjs
+      - name: Verify canonical contract declaration
+        run: npm run mesh:contract:check
+      - name: Persist protocol and server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: n01-dual-mesh-contract-${{ github.run_id }}
+          path: |
+            n01-dual-runtime-contract.json
+            n01-dual-runtime-server.log
+          if-no-files-found: error
