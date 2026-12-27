@@ -14,6 +14,10 @@ const OPERATION_ROUTES = Object.freeze({
   'sara.audit': { method: 'POST', path: '/v1/audit' },
   'sara.regenerate': { method: 'POST', path: '/v1/regenerate' },
   'sara.trace': { method: 'GET', path: '/v1/trace/{cycle_id}' },
+  'sara.ccro.describe': { method: 'GET', path: '/v1/ccro/state' },
+  'sara.ccro.validate': { method: 'POST', path: '/v1/ccro/validate' },
+  'sara.ccro.transition': { method: 'POST', path: '/v1/ccro/transition' },
+  'sara.ccro.reopen': { method: 'POST', path: '/v1/ccro/reopen' },
 });
 
 function normalize(value) {
@@ -106,6 +110,39 @@ function buildBody(capability, payload, correlationId) {
       throw new Error('SARA_INPUT_REQUIRED');
     }
     return { ...payload };
+  }
+
+  if (capability === 'sara.ccro.validate') return {};
+
+  if (capability === 'sara.ccro.transition') {
+    if (
+      !isRecord(payload)
+      || typeof payload.current_state !== 'string' || !payload.current_state.trim()
+      || typeof payload.next_state !== 'string' || !payload.next_state.trim()
+      || !isRecord(payload.evidence) || Object.keys(payload.evidence).length === 0
+    ) throw new Error('SARA_CCRO_TRANSITION_INPUT_REQUIRED');
+    return {
+      current_state: payload.current_state.trim(),
+      next_state: payload.next_state.trim(),
+      evidence: payload.evidence,
+    };
+  }
+
+  if (capability === 'sara.ccro.reopen') {
+    if (
+      !isRecord(payload)
+      || typeof payload.current_state !== 'string' || !payload.current_state.trim()
+      || typeof payload.target_state !== 'string' || !payload.target_state.trim()
+      || typeof payload.reason !== 'string' || !payload.reason.trim()
+      || !Array.isArray(payload.provenance_refs) || payload.provenance_refs.length === 0
+      || payload.provenance_refs.some(item => typeof item !== 'string' || !item.trim())
+    ) throw new Error('SARA_CCRO_REOPEN_INPUT_REQUIRED');
+    return {
+      current_state: payload.current_state.trim(),
+      target_state: payload.target_state.trim(),
+      reason: payload.reason.trim(),
+      provenance_refs: payload.provenance_refs.map(item => item.trim()),
+    };
   }
 
   return undefined;
