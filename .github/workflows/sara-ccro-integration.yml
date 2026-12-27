@@ -1,0 +1,31 @@
+name: N01 SARA CCRO Federation
+
+on:
+  push:
+    branches:
+      - integration/ccro-ops-20261227
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  sara-ccro-federation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Check federation adapter syntax
+        run: |
+          node --check scripts/sara-federation.mjs
+          node --check scripts/sara-federation.test.mjs
+          node --check scripts/soul-mesh-server.mjs
+      - name: Run SARA CCRO federation tests
+        run: node scripts/sara-federation.test.mjs
+      - name: Verify canonical Mesh contract
+        run: node scripts/soul-mesh-contract-check.mjs
