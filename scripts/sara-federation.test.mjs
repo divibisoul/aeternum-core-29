@@ -101,7 +101,7 @@ try {
   assert.equal(discovery.provider, 'SARA');
   assert.equal(discovery.correlationId, correlationId);
   assert.deepEqual(discovery.payload.operations, ['sara.cycle@1.0.0', 'sara.ccro.describe@1.0.0', 'sara.ccro.validate@1.0.0', 'sara.ccro.transition@1.0.0', 'sara.ccro.reopen@1.0.0']);
-  assert.deepEqual(new Set(saraDescribe().operations.map(item => item.id)).size, saraDescribe().operations.length);
+  assert.equal(new Set(saraDescribe().operations.map(item => item.id)).size, saraDescribe().operations.length);
 
   const cycle = await requestSara('sara.cycle', { input: 'preservar capacidade', cycle_id: correlationId }, correlationId);
   assert.equal(cycle.provider, 'SARA');
@@ -133,8 +133,8 @@ try {
   assert.equal(ccroRequests[2].body.target_state, 'INVESTIGATED');
   assert.deepEqual(ccroRequests[2].body.provenance_refs, ['docs/source.md']);
 
-  assert.throws(
-    () => requestSara('sara.ccro.transition', { current_state: 'IDENTIFIED', next_state: 'VALIDATED' }, 'missing-evidence'),
+  await assert.rejects(
+    requestSara('sara.ccro.transition', { current_state: 'IDENTIFIED', next_state: 'VALIDATED' }, 'missing-evidence'),
     /SARA_CCRO_TRANSITION_INPUT_REQUIRED/,
   );
 
