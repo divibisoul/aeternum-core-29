@@ -43,6 +43,7 @@ export class RecoveredAeternumRuntime {
       connections: this.orchestrator.listConnections().length,
       sourceStateKeys: bridge.sourceKeys,
       currentStateKeys: bridge.targetKeys,
+      bridgeMode: bridge.mode,
       neuralForgeExecution: "not_claimed" as const,
     };
   }

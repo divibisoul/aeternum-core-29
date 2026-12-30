@@ -1,0 +1,41 @@
+{
+  "id": "N01-HORTA-MESH-RETRO-01",
+  "state": "LOCAL_PROCESS_VERIFIED_CANDIDATE",
+  "genealogy": {
+    "pr_111_horta_authority": "fdc3629e18f48230e3d37680a4691ca001b1a0d5",
+    "pr_112_wire_parity": "b03c98bf7ef28126dc42f083729b1fe14445dac6",
+    "pr_113_ccro_base": "28210a1146853055b819afbe0d6e3a11df15a558",
+    "hora_native": "334f4f82d1c7525d29130ced9e6199e3633c0f61",
+    "sara_native_ccro": "9f28288c71d69919d7edd0ccb79f1dff914ec69f"
+  },
+  "foundation": "Identity, capability authority and provenance remain with their original owners; a relation is not evidence of its manifestation until both directions and fruit are observed.",
+  "principle": "Unify complementary mechanisms without replacing their historical identity; a gateway must not grant signing authority based on a self-asserted sender.",
+  "law": "Versioned Mesh contracts, origin and correlation must agree; replay windows are bounded; SARA remains responsible for its ledger; distinct credentials are not interchangeable.",
+  "rule": "Route foreign capabilities through the Mesh. Accept protected relay only from an explicitly authorized server caller; reject legacy CCRO bypass, conflicting key aliases and duplicate dispatch. Preserve historic source pins and reopen dependent consumers on change.",
+  "mechanisms": [
+    "HortaCore canonical authority, Mesh bridge, HORA projection and RGO adapter",
+    "Canonical TypeScript/Node/Go HTTP transport envelope",
+    "Versioned SARA relay with private continuity scope",
+    "Dedicated N01 signing relay authorization and bounded replay window"
+  ],
+  "fruit": {
+    "scope": "local isolated processes and fixtures, not production",
+    "horta_native_projection_tests": 10,
+    "horta_mesh_unit_tests": 38,
+    "relay_unit_tests": 9,
+    "signing_regression_tests": 1,
+    "ts_to_node_wire_parity": "PASS",
+    "horta_N06_round_trip": "RECIPROCAL_COMPLETED",
+    "native_temporal_paging_sara_records": 101,
+    "native_ccro_operations": ["describe", "validate", "transition", "reopen"],
+    "ccro_blocked_roots": 13,
+    "ccro_transition_and_reopen": "contract validation only; no persisted state mutation"
+  },
+  "gaps": [
+    "Browser-facing relay needs a trusted backend authorization design; VITE variables must not carry the dedicated secret.",
+    "Generic gateway forwarding needs separate response-authentication audit.",
+    "Other owners must reconcile the expanded 15-capability contract against their exact branch ancestry.",
+    "Independent SARA attestation, cross-branch execution and production deployment remain unverified."
+  ],
+  "rollback": "Disable the isolated route or discard/revert this candidate branch only; preserve all source PRs, Git ancestry and native owner data. No production migration has occurred."
+}

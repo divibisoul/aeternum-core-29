@@ -109,19 +109,19 @@ try {
   assert.equal(cycle.payload.cycle_id, correlationId);
   assert.equal(cycle.payload.final_state, 'validated');
 
-  const ccroDescribe = await requestSara('sara.ccro.describe', {}, 'n01-ccro-describe-001');
+  const ccroDescribe = await requestSara('sara.ccro.describe', {}, 'n01-ccro-describe-001', {strictCorrelation:true,requireCorrelationEvidence:true});
   assert.equal(ccroDescribe.payload.model_valid, true);
-  const ccroValidation = await requestSara('sara.ccro.validate', {}, 'n01-ccro-validate-001');
+  const ccroValidation = await requestSara('sara.ccro.validate', {}, 'n01-ccro-validate-001', {strictCorrelation:true,requireCorrelationEvidence:true});
   assert.equal(ccroValidation.payload.result.valid, true);
   const evidence = { identity: 'known', provenance: 'source-ref' };
   const ccroTransition = await requestSara('sara.ccro.transition', {
     current_state: 'IDENTIFIED', next_state: 'INVESTIGATED', evidence,
-  }, 'n01-ccro-transition-001');
+  }, 'n01-ccro-transition-001', {strictCorrelation:true,requireCorrelationEvidence:true});
   assert.equal(ccroTransition.payload.result.state_mutated, false);
   const ccroReopen = await requestSara('sara.ccro.reopen', {
     current_state: 'VALIDATED', target_state: 'INVESTIGATED',
     reason: 'new evidence', provenance_refs: ['docs/source.md'],
-  }, 'n01-ccro-reopen-001');
+  }, 'n01-ccro-reopen-001', {strictCorrelation:true,requireCorrelationEvidence:true});
   assert.equal(ccroReopen.payload.result.history_policy, 'APPEND_ONLY');
   assert.equal(ccroRequests.length, 3);
   assert.deepEqual(ccroRequests.map(item => item.path), [
@@ -134,10 +134,12 @@ try {
   assert.deepEqual(ccroRequests[2].body.provenance_refs, ['docs/source.md']);
 
   await assert.rejects(
-    requestSara('sara.ccro.transition', { current_state: 'IDENTIFIED', next_state: 'VALIDATED' }, 'missing-evidence'),
+    requestSara('sara.ccro.transition', { current_state: 'IDENTIFIED', next_state: 'VALIDATED' }, 'missing-evidence',{strictCorrelation:true,requireCorrelationEvidence:true}),
     /SARA_CCRO_TRANSITION_INPUT_REQUIRED/,
   );
 
+  await assert.rejects(requestSara('sara.ccro.describe',{},'legacy-ccro'),/SARA_VERSIONED_MESH_REQUIRED/);
+  await assert.rejects(requestSara('sara.ccro.reopen',{},'legacy-ccro'),/SARA_VERSIONED_MESH_REQUIRED/);
   console.log('N01 SARA federation adapter checks: PASS');
 } finally {
   server.close();

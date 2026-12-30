@@ -11,11 +11,39 @@ export interface RgoStagePayload {
   output_hash: string;
   status: string;
   data: Record<string, unknown>;
+  sequence_index?: number;
+  correlation_id?: string;
+  trace_id?: string;
+  source?: string;
+  identity?: string;
+  eru_snapshot_hash?: string;
+  evidence_chain_hash?: string;
 }
 
-export function storeRgoStageInHortaCore(stage: RgoStagePayload): { key: string; output_hash: string } {
-  if (!stage || !stage.finding_id || !stage.cycle_id || !stage.stage || !stage.output_hash) throw new Error('RGO_HORTA_STAGE_REQUIRED');
+export interface RgoHortaCoreWrite {
+  key: string;
+  output_hash: string;
+  sequence: number;
+  change_timestamp: number;
+}
+
+export function storeRgoStageInHortaCore(stage: RgoStagePayload): RgoHortaCoreWrite {
+  if (!stage || !stage.finding_id || !stage.cycle_id || !stage.stage || !stage.output_hash) {
+    throw new Error('RGO_HORTA_STAGE_REQUIRED');
+  }
   const key = ['rgo', 'trinity', stage.finding_id, stage.cycle_id, stage.stage, stage.output_hash].join('.');
-  hortaCore.set(key, { ...stage });
-  return { key, output_hash: stage.output_hash };
+  const change = hortaCore.set(key, { ...stage });
+  return { key, output_hash: stage.output_hash, sequence: change.sequence, change_timestamp: change.timestamp };
+}
+
+export function createRgoHortaCoreReceipt(stored: RgoHortaCoreWrite, responseTimestamp = Date.now()) {
+  return {
+    ...stored,
+    persisted: false,
+    durable: false,
+    storedInMemory: true,
+    storage_scope: 'PROCESS_LOCAL' as const,
+    storage_authority: 'N01.HortaCore' as const,
+    timestamp: responseTimestamp,
+  };
 }
