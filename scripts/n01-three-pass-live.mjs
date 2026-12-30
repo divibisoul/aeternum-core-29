@@ -81,7 +81,7 @@ try{
    catch(err){await save({target,mechanism:'EVENT_BUS',state:'FAILED',detail:err.message});}
    const receipt=await nerve.sendRemoteEfferent(target,'calm',{processingRateFactor:.5},.85,unique());
    // Prove actual scoped control: four event observations pass, fifth refused during the new window.
-   if(receipt.state==='APPLIED'&&['SARA','CCRO','N02','N03'].includes(target)){
+   if(receipt.state==='APPLIED'&&['SARA','CCRO','N02','N03','N04','N05','N06'].includes(target)){
      const limited=[];
      for(let i=0;i<5;i++){
        try{const e=await eventBridge.publish(target,{origin:'N01',fixture:true,value:i});limited.push(e.state==='FAILED'?e.detail:e.state)}catch(err){limited.push(String(err.message))}
