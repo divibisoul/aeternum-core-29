@@ -89,6 +89,14 @@ class VagusPlexus {
   }
 }
 
+export type RemoteVagusReceipt = {
+  target: string; commandId: string; causationId?: string;
+  state: 'APPLIED'|'NO_EFFECT'|'REJECTED'|'UNCONFIRMED';
+  effect?: string; reason?: string;
+};
+type RemoteVagusDispatch = (command: VagalCommand) => Promise<RemoteVagusReceipt>;
+type RemoteVagusPending = { command: VagalCommand; dispatch: RemoteVagusDispatch; settle: (receipt: RemoteVagusReceipt) => void };
+const REMOTE_DOMAINS = new Set(['N02','N03','N04','N05','N06','N07','SARA','CCRO','JEV']);
 export class VagusNerve {
   readonly name = 'VagusNerve';
   readonly version = '1.0.0';
@@ -96,6 +104,9 @@ export class VagusNerve {
   private readonly afferentQueue: VagalSignal[] = [];
   private readonly efferentQueue: Array<{ nodeId: string; command: VagalCommand }> = [];
   private interval: ReturnType<typeof setInterval> | null = null;
+  private readonly remoteBranches = new Map<string,RemoteVagusDispatch>();
+  private readonly remoteQueue: RemoteVagusPending[] = [];
+  private remoteActive = 0;
   private _active = false;
   private _vagalTone = 0.5;
   private lastToneUpdate = 0;
@@ -197,6 +208,47 @@ export class VagusNerve {
     return true;
   }
 
+  /** Explicit federated branch: no fake local ProcessingNode or physical effect. */
+  registerRemoteBranch(target: string, dispatch: RemoteVagusDispatch): () => void {
+    if(!REMOTE_DOMAINS.has(target)||this.remoteBranches.has(target)||typeof dispatch!=='function')throw new Error('REMOTE_VAGUS_BRANCH_INVALID');
+    this.remoteBranches.set(target,dispatch);
+    return ()=>{if(this.remoteBranches.get(target)===dispatch)this.remoteBranches.delete(target);};
+  }
+
+  sendRemoteEfferent(target:string, command:VagalCommand['command'], payload:Record<string,unknown>, priority:number, causationId:string):Promise<RemoteVagusReceipt> {
+    const id=createVagalId('vagal_out'),snapshot=snapshotVagalPayload(payload);
+    const reject=(reason:string):Promise<RemoteVagusReceipt>=>Promise.resolve({target,commandId:id,causationId,state:'REJECTED',reason});
+    const dispatch=this.remoteBranches.get(target);
+    if(!this._active||!dispatch)return reject('REMOTE_BRANCH_NOT_ACTIVE');
+    if(command!=='calm'||!snapshot||!causationId||causationId.length>128||!Number.isFinite(priority)||
+       typeof snapshot.processingRateFactor!=='number'||!Number.isFinite(snapshot.processingRateFactor)||snapshot.processingRateFactor<0.1||snapshot.processingRateFactor>1)return reject('REMOTE_COMMAND_INVALID');
+    if(this.remoteQueue.length>=VAGUS_BRANCH_QUEUE_SIZE)return reject('REMOTE_QUEUE_FULL');
+    const cmd:VagalCommand={id,causationId,nodeId:target,command,payload:snapshot,priority:Math.max(0,Math.min(1,priority)),timestamp:Date.now()};
+    return new Promise(settle=>this.remoteQueue.push({command:cmd,dispatch,settle}));
+  }
+
+  private dispatchRemoteBatch():void {
+    const batch=this.takePriority(this.remoteQueue,Math.max(0,3-this.remoteActive),item=>item.command.priority);
+    for(const item of batch){
+      const cmd=item.command;
+      if(this.remoteBranches.get(cmd.nodeId)!==item.dispatch||Date.now()-cmd.timestamp>30000){
+        item.settle({target:cmd.nodeId,commandId:cmd.id,causationId:cmd.causationId,state:'REJECTED',reason:'REMOTE_BRANCH_CHANGED_OR_EXPIRED'});continue;
+      }
+      this.remoteActive++;
+      const unknown:RemoteVagusReceipt={target:cmd.nodeId,commandId:cmd.id,causationId:cmd.causationId,state:'UNCONFIRMED',reason:'REMOTE_EFFECT_UNCONFIRMED'};
+      let timer:ReturnType<typeof setTimeout>;
+      const timeout=new Promise<RemoteVagusReceipt>(resolve=>{timer=setTimeout(()=>resolve(unknown),15000)});
+      // Keep the admission slot until the underlying dispatch really settles.
+      // Timeout reports uncertainty without allowing unlimited hung dispatches.
+      const dispatch=Promise.resolve().then(()=>item.dispatch(cmd));
+      void dispatch.then(()=>{this.remoteActive--;},()=>{this.remoteActive--;});
+      void Promise.race([dispatch,timeout]).then(r=>{
+        if(r.target!==cmd.nodeId||r.commandId!==cmd.id||r.causationId!==cmd.causationId||!['APPLIED','NO_EFFECT','REJECTED','UNCONFIRMED'].includes(r.state)||(r.state==='APPLIED'&&!r.effect)){item.settle(unknown);return;}
+        item.settle(r);
+      },()=>item.settle(unknown)).finally(()=>{clearTimeout(timer);});
+    }
+  }
+
   start(): void {
     if (this.interval) return;
     this._active = true;
@@ -207,6 +259,7 @@ export class VagusNerve {
     this._active = false;
     if (this.interval) clearInterval(this.interval);
     this.interval = null;
+    for(const item of this.remoteQueue.splice(0))item.settle({target:item.command.nodeId,commandId:item.command.id,causationId:item.command.causationId,state:'REJECTED',reason:'VAGUS_STOPPED_BEFORE_DISPATCH'});
   }
 
   private tick(): void {
@@ -243,6 +296,7 @@ export class VagusNerve {
       void EventBus.emit('clareira.vagus.observation', {direction:'EFFERENT', state:applied?'APPLIED':'NO_EFFECT', nodeId:item.nodeId, signalId:command.id, causationId:command.causationId});
     }
 
+    this.dispatchRemoteBatch();
     this.adjustTone();
   }
 
@@ -280,6 +334,9 @@ export class VagusNerve {
     branches: VagusBranchMetrics[];
     activeNodeBranches: number;
     redundantBranches: number;
+    registeredRemoteBranches: number;
+    queuedRemoteEfferent: number;
+    activeRemoteDispatches: number;
     observedLatencyMs: number | null;
   } {
     const branches = this.plexus.all();
@@ -299,6 +356,9 @@ export class VagusNerve {
       branches: branches.map(branch => branch.snapshot()),
       activeNodeBranches: uniqueNodeIds.size,
       redundantBranches: Math.max(0, branches.length - uniqueNodeIds.size),
+      registeredRemoteBranches: this.remoteBranches.size,
+      queuedRemoteEfferent: this.remoteQueue.length,
+      activeRemoteDispatches: this.remoteActive,
       observedLatencyMs: this.observedLatencySamples > 0
         ? Number((this.observedLatencyTotalMs / this.observedLatencySamples).toFixed(3))
         : null,

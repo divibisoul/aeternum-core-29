@@ -40,6 +40,7 @@ export interface AeternumEvents {
   'nav:module:select': { moduleId: string };
   'nav:settings:open': void;
   'soul:mesh:message': unknown;
+  'soul.federated.event.outbound': { eventId:string; origin:'N01'; target:string; correlationId:string; type:'soul.observation'; data:Record<string,unknown> };
   'aeternum:bridge': { event:string; data:unknown };
   'clareira.packet.ingested': { correlationId: string; sourceId: string };
   'clareira.packet.processed': { correlationId: string; latencyMs: number };
@@ -63,16 +64,19 @@ class EventBusImpl {
   once<K extends keyof AeternumEvents>(event: K, callback: EventCallback<AeternumEvents[K]>): UnsubscribeFn { return this.addListener(event, callback, true); }
   async emit<K extends keyof AeternumEvents>(event: K, data: AeternumEvents[K]): Promise<void> {
     this.logEvent(event, this.snapshotEvent(event, data)); const listeners = this.listeners.get(event); if (!listeners?.length) return;
-    const copy = [...listeners]; await Promise.allSettled(copy.map(async (sub) => { try { await sub.callback(this.snapshotEvent(event, data)); } catch (error) { console.error(`[EventBus] ${String(event)}`, error); if (event !== 'system:error') await this.emit('system:error', { error: error instanceof Error ? error.message : 'Unknown error', context: `EventBus listener for ${String(event)}` }); } }));
-    this.listeners.set(event, listeners.filter(sub => !sub.once || !copy.includes(sub)));
+    const copy = [...listeners];
+    // Consume once subscriptions before dispatch; do not resurrect a topic removed asynchronously.
+    this.listeners.set(event, listeners.filter(sub => !sub.once));
+    await Promise.allSettled(copy.map(async (sub) => { try { await sub.callback(this.snapshotEvent(event, data)); } catch (error) { console.error(`[EventBus] ${String(event)}`, error); if (event !== 'system:error') await this.emit('system:error', { error: error instanceof Error ? error.message : 'Unknown error', context: `EventBus listener for ${String(event)}` }); } }));
+
   }
   off<K extends keyof AeternumEvents>(event: K): void { this.listeners.delete(event); }
   clear(): void { this.listeners.clear(); }
-  getLog(): Array<{ event: string; data: unknown; timestamp: number }> { return this.eventLog.map(item => item.event === "clareira.vagus.observation" ? {...item, data: this.snapshotEvent(item.event, item.data)} : item); }
+  getLog(): Array<{ event: string; data: unknown; timestamp: number }> { return this.eventLog.map(item => (item.event === "clareira.vagus.observation" || item.event === "soul.federated.event.outbound") ? {...item, data: this.snapshotEvent(item.event, item.data)} : item); }
   private snapshotEvent<T>(event: string, data: T): T {
     // New typed, flat metadata observations cannot be changed by another
     // consumer. Retain historical behavior for unrelated event contracts.
-    return event === "clareira.vagus.observation" ? structuredClone(data) : data;
+    return (event === "clareira.vagus.observation" || event === "soul.federated.event.outbound") ? structuredClone(data) : data;
   }
   listenerCount<K extends keyof AeternumEvents>(event: K): number { return this.listeners.get(event)?.length ?? 0; }
   private addListener<K extends keyof AeternumEvents>(event: K, callback: EventCallback<AeternumEvents[K]>, once: boolean): UnsubscribeFn { const id = ++this.subscriptionId; const subscription = { id, callback: callback as EventCallback<unknown>, once }; if (!this.listeners.has(event)) this.listeners.set(event, []); this.listeners.get(event)!.push(subscription); return () => { const subs = this.listeners.get(event); if (subs) { const index = subs.findIndex(s => s.id === id); if (index > -1) subs.splice(index, 1); } }; }
