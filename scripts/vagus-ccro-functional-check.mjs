@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'vite';
+const server = await createServer({server:{middlewareMode:true},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}});
+try {
+  const {VagusNerve}=await server.ssrLoadModule('/src/core/neural/VagusNerve.ts');
+  const {ProcessingNode}=await server.ssrLoadModule('/src/core/neural/ProcessingNode.ts');
+  const {HomeostasisManager}=await server.ssrLoadModule('/src/core/neural/HomeostasisManager.ts');
+  const {EventBus}=await server.ssrLoadModule('/src/core/EventBus.ts');
+  const {ProjetoClareira}=await server.ssrLoadModule('/src/core/neural/ProjetoClareira.ts');
+  const metrics=ProjetoClareira.getMetrics();
+  assert.equal(metrics.activeVagusBranches,9);
+  const node=new ProcessingNode('fixture-neural','Primary');
+  const homeostasis=new HomeostasisManager();
+  const nerve=new VagusNerve(homeostasis);
+  homeostasis.registerNodes([node]);
+  homeostasis.attachVagus(nerve);
+  nerve.registerNode(node);
+  const seen=[];
+  const stopMutation=EventBus.on('clareira.vagus.observation',item=>{item.signalId='tampered';item.state='REJECTED'});
+  const stopEvent=EventBus.on('clareira.vagus.observation',item=>seen.push(structuredClone(item)));
+  try {
+    const before=node.processingRateMultiplier;
+    const input={processingRateFactor:0.5};
+    assert.equal(nerve.publishAfferent(node.id,'overload',input,0.8),true);
+    input.processingRateFactor=0.99;
+    assert.equal(nerve.sendEfferent('missing','calm',{},0.5),false);
+    nerve.start();
+    for(let i=0;i<20&&node.processingRateMultiplier===before;i++)await new Promise(r=>setTimeout(r,25));
+    assert.equal(node.processingRateMultiplier,before*0.9);
+    const received=seen.find(x=>x.direction==='AFFERENT'&&x.state==='DELIVERED'&&x.nodeId===node.id);
+    const result=seen.find(x=>x.direction==='EFFERENT'&&x.state==='APPLIED'&&x.nodeId===node.id);
+    assert.ok(received);assert.ok(result);
+    assert.equal(result.causationId,received.signalId);
+    const old=EventBus.getLog().find(item=>item.event==='clareira.vagus.observation'&&item.data.signalId===result.signalId);
+    assert.ok(old);old.data.signalId='mutated-readback';
+    assert.ok(EventBus.getLog().find(item=>item.event==='clareira.vagus.observation'&&item.data.signalId===result.signalId));
+    assert.ok(seen.find(x=>x.direction==='EFFERENT'&&x.state==='REJECTED'&&x.nodeId==='missing'));
+    assert.equal(nerve.snapshot().signalsOut,1);
+    const commandPayload={processingRateFactor:0.5};
+    assert.equal(nerve.sendEfferent(node.id,'calm',commandPayload,0.7),true);
+    commandPayload.processingRateFactor=0.99;
+    for(let i=0;i<20&&nerve.snapshot().signalsOut<2;i++)await new Promise(r=>setTimeout(r,25));
+    assert.equal(node.processingRateMultiplier,before*0.9*0.5);
+    nerve.stop();
+    assert.equal(nerve.publishAfferent(node.id,'overload',{bad:()=>1},0.5),false);
+    assert.equal(nerve.sendEfferent(node.id,'calm',{bad:()=>1},0.5),false);
+    for(let i=0;i<32;i++)assert.equal(nerve.publishAfferent(node.id,'fault',{},0.5),true);
+    assert.equal(nerve.publishAfferent(node.id,'fault',{},0.5),false);
+    assert.equal(nerve.snapshot().queuedAfferent,32);
+    assert.ok(seen.some(x=>x.reason==='QUEUE_FULL'));
+    console.log(JSON.stringify({status:'PASS',scope:'LOCAL_SOFTWARE_HOMEOSTASIS_NOT_PHYSICAL_OR_FEDERATED',before,after:node.processingRateMultiplier,received,result,observedRejection:true,backpressure:true,invalidPayloadRejected:true,branches:metrics.activeVagusBranches}));
+  } finally {nerve.stop();stopEvent();stopMutation();}
+} finally {await server.close();}
