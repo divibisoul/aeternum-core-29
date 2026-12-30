@@ -1,3 +1,4 @@
+import { createHmac, createHash, timingSafeEqual } from 'node:crypto';
 /**
  * SARA federation adapter for the N01 Soul gateway.
  *
@@ -193,15 +194,29 @@ export async function requestSara(capability, payload = {}, correlationId, optio
       headers.authorization = 'Bearer ' + token;
     }
 
+    const encodedBody = body === undefined ? undefined : JSON.stringify(body);
+    let circulationReceiptVerifier;
+    if(options.n01Circulation === true){
+      const key=process.env.SOUL_N01_CIRCULATION_KEY||'';
+      const targetUrl=new URL(baseUrl);
+      if(capability!=='sara.vagus.publish'||!['soul.event.observation@1.0.0','soul.vagus.calm@1.0.0'].includes(body?.type)||body.source!=='N01'||targetUrl.hostname!=='127.0.0.1'||Buffer.byteLength(key)<32||key===token||key===process.env.SOUL_MESH_HMAC_SECRET||key===process.env.SOUL_MESH_SECRET||key===process.env.SOUL_MESH_TOKEN)throw new Error('N01_CIRCULATION_AUTH_OR_ROUTE_INVALID');
+      headers['X-N01-Circulation-Hmac']=createHmac('sha256',key).update(encodedBody).digest('hex');
+      const requestDigest=createHash('sha256').update(encodedBody).digest('hex');
+      circulationReceiptVerifier=(bytes,response)=>{
+        const actual=response.headers.get('X-N01-Circulation-Receipt-Hmac')||'';
+        const expected=createHmac('sha256',key).update('receipt:'+requestDigest+':').update(bytes).digest('hex');
+        if(!/^[a-f0-9]{64}$/.test(actual)||!timingSafeEqual(Buffer.from(actual,'hex'),Buffer.from(expected,'hex')))throw new Error('N01_CIRCULATION_RECEIPT_AUTH_INVALID');
+      };
+    }
     const response = await fetch(baseUrl + route.path, {
       method: route.method,
       headers,
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(encodedBody === undefined ? {} : { body: encodedBody }),
       signal: controller.signal,
       cache: 'no-store',
       ...(options.requireCorrelationEvidence ? { redirect: 'error' } : {}),
     });
-    const responsePayload = options.strictCorrelation ? await boundedJson(response,768*1024) : await response.json().catch(() => null);
+    const responsePayload = options.strictCorrelation ? await boundedJson(response,768*1024,circulationReceiptVerifier) : await response.json().catch(() => null);
 
     if (!response.ok) {
       const detail = isRecord(responsePayload) && 'error' in responsePayload
@@ -240,13 +255,14 @@ export async function requestSara(capability, payload = {}, correlationId, optio
   }
 }
 
-async function boundedJson(response,limit){
+async function boundedJson(response,limit,verify){
   const declared=Number(response.headers.get('Content-Length')||0);
   if(declared>limit) throw new Error('SARA_RESPONSE_BOUND');
   if(!response.body)throw new Error('SARA_INVALID_RESPONSE');
   const reader=response.body.getReader();let count=0;const chunks=[];
   try {while(true){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>limit){await reader.cancel();throw new Error('SARA_RESPONSE_BOUND');}chunks.push(Buffer.from(value));}}
   finally{reader.releaseLock();}
-  try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new Error('SARA_INVALID_RESPONSE');}
+  const bytes=Buffer.concat(chunks);if(verify)verify(bytes,response);
+  try{return JSON.parse(bytes.toString('utf8'));}catch{throw new Error('SARA_INVALID_RESPONSE');}
 }
 export { OPERATION_ROUTES };
