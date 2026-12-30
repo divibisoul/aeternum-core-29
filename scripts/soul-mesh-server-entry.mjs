@@ -19,7 +19,7 @@ function relayAuthorized(req){
 }
 const PROTOCOL = 'soul-mesh/1';
 const CONTRACT_VERSION = '1.1.0';
-const childArgs=process.env.SOUL_HORTACORE_GATEWAY_OBSERVE==='true'?['--experimental-transform-types','--loader','./scripts/n01-ts-extension-loader.mjs','scripts/soul-mesh-server.mjs']:['scripts/soul-mesh-server.mjs'];
+const childArgs=(process.env.SOUL_HORTACORE_GATEWAY_OBSERVE==='true'||process.env.SOUL_SARA_OUTBOUND_MESH==='true')?['--experimental-transform-types','--loader','./scripts/n01-ts-extension-loader.mjs','scripts/soul-mesh-server.mjs']:['scripts/soul-mesh-server.mjs'];
 const child = spawn(process.execPath, childArgs, {
   env: { ...process.env, SOUL_MESH_SECRET:SECRET, SOUL_MESH_N01_PORT: String(internalPort) },
   stdio: 'inherit',
