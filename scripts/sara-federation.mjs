@@ -14,11 +14,18 @@ const OPERATION_ROUTES = Object.freeze({
   'sara.audit': { method: 'POST', path: '/v1/audit' },
   'sara.regenerate': { method: 'POST', path: '/v1/regenerate' },
   'sara.trace': { method: 'GET', path: '/v1/trace/{cycle_id}' },
-  'sara.ccro.describe': { method: 'GET', path: '/v1/ccro/state' },
-  'sara.ccro.validate': { method: 'POST', path: '/v1/ccro/validate' },
-  'sara.ccro.transition': { method: 'POST', path: '/v1/ccro/transition' },
-  'sara.ccro.reopen': { method: 'POST', path: '/v1/ccro/reopen' },
+  'sara.vagus.publish': { method:'POST',path:'/v1/vagus' },
+  'sara.ccro.validate': { method:'POST',path:'/v1/ccro/validate' },
+  'sara.ccro.describe': { method:'GET',path:'/v1/ccro/state' },
+  'sara.ccro.transition': { method:'POST',path:'/v1/ccro/transition' },
+  'sara.ccro.reopen': { method:'POST',path:'/v1/ccro/reopen' },
+  'sara.continuity.record': { method:'POST',path:'/v1/continuity/record' },
+  'sara.continuity.recover': { method:'POST',path:'/v1/continuity/recover' },
+  'sara.continuity.status': { method:'GET',path:'/v1/continuity/status' },
+  'sara.hortacore.assess@1.0.0': { method: 'POST', path: '/v1/hortacore/assess', explicitAssessment: true },
 });
+
+export const SARA_MESH_BASE_OPERATIONS=Object.freeze(Object.keys(OPERATION_ROUTES).filter(id=>!OPERATION_ROUTES[id].explicitAssessment));
 
 function normalize(value) {
   return typeof value === 'string' ? value.trim().replace(/\/$/, '') : '';
@@ -52,11 +59,14 @@ export function saraDescribe() {
     contractVersion: '1.0.0',
     configured: Boolean(baseUrl && token),
     credentialsPresent: Boolean(token),
+    meshRelayContract:'soul.sara.mesh-relay/1',
+    meshVersionedCapabilities:SARA_MESH_BASE_OPERATIONS.map(x=>x+'@1.0.0'),
     operations: Object.entries(OPERATION_ROUTES).map(([id, route]) => ({
       id,
       method: route.method,
       endpoint: route.path,
       owner: 'SARA',
+      ...(route.explicitAssessment ? { requiresExplicitAssessment: true } : {}),
     })),
     proofRule: {
       configured: 'URL + credential',
@@ -93,6 +103,14 @@ function correlationFrom(payload, fallback) {
 }
 
 function buildBody(capability, payload, correlationId) {
+  if (capability === 'sara.hortacore.assess@1.0.0') {
+    if (!isRecord(payload) || !isRecord(payload.proposal)) throw new Error('SARA_HORTACORE_PROPOSAL_REQUIRED');
+    return { proposal: payload.proposal };
+  }
+  if (capability === 'sara.vagus.publish' || capability === 'sara.ccro.validate' || capability === 'sara.continuity.record' || capability === 'sara.continuity.recover') {
+    if (!isRecord(payload)) throw new Error('SARA_OBJECT_REQUIRED');
+    return { ...payload };
+  }
   if (capability === 'sara.cycle') {
     if (!isRecord(payload) || typeof payload.input !== 'string' || !payload.input.trim()) {
       throw new Error('SARA_INPUT_REQUIRED');
@@ -111,8 +129,6 @@ function buildBody(capability, payload, correlationId) {
     }
     return { ...payload };
   }
-
-  if (capability === 'sara.ccro.validate') return {};
 
   if (capability === 'sara.ccro.transition') {
     if (
@@ -148,16 +164,20 @@ function buildBody(capability, payload, correlationId) {
   return undefined;
 }
 
-export async function requestSara(capability, payload = {}, correlationId) {
+export async function requestSara(capability, payload = {}, correlationId, options = {}) {
+  if ((capability==='sara.vagus.publish'||capability.startsWith('sara.ccro.')||capability.startsWith('sara.continuity.'))&&!options.strictCorrelation) throw new Error('SARA_VERSIONED_MESH_REQUIRED');
+  if (capability === 'sara.hortacore.assess@1.0.0' && options.explicitAssessment !== true) throw new Error('SARA_EXPLICIT_ASSESSMENT_REQUIRED');
   const { baseUrl, token } = config();
   if (!baseUrl || (capability !== 'sara.health' && !token)) {
     throw new Error('SARA_SERVICE_NOT_CONFIGURED');
   }
 
   const route = routeFor(capability, payload);
-  const correlation = correlationFrom(payload, normalize(correlationId) || crypto.randomUUID());
+  const signedCorrelation=typeof correlationId==='string'?correlationId:'';
+  if(options.strictCorrelation && (!signedCorrelation.trim() || signedCorrelation!==signedCorrelation.trim() || (isRecord(payload)&&typeof payload.correlation_id==='string'&&payload.correlation_id!==signedCorrelation))) throw new Error('SARA_SIGNED_CORRELATION_MISMATCH');
+  const correlation = options.strictCorrelation ? signedCorrelation : correlationFrom(payload, signedCorrelation || crypto.randomUUID());
   const controller = new AbortController();
-  const timeoutMs = Number(process.env.SARA_REQUEST_TIMEOUT_MS || 30_000);
+  const timeoutMs = options.strictCorrelation ? 15_000 : Number(process.env.SARA_REQUEST_TIMEOUT_MS || 30_000);
   const timer = setTimeout(() => controller.abort(), Math.max(250, timeoutMs));
 
   try {
@@ -179,8 +199,9 @@ export async function requestSara(capability, payload = {}, correlationId) {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: controller.signal,
       cache: 'no-store',
+      ...(options.requireCorrelationEvidence ? { redirect: 'error' } : {}),
     });
-    const responsePayload = await response.json().catch(() => null);
+    const responsePayload = options.strictCorrelation ? await boundedJson(response,768*1024) : await response.json().catch(() => null);
 
     if (!response.ok) {
       const detail = isRecord(responsePayload) && 'error' in responsePayload
@@ -191,6 +212,8 @@ export async function requestSara(capability, payload = {}, correlationId) {
 
     if (!isRecord(responsePayload)) throw new Error('SARA_INVALID_RESPONSE');
     const echoedCorrelation = response.headers.get('X-Correlation-ID');
+    if(options.strictCorrelation && echoedCorrelation !== correlation) throw new Error('SARA_CORRELATION_EVIDENCE_REQUIRED');
+    if (options.requireCorrelationEvidence && echoedCorrelation !== correlation && responsePayload.correlation_id !== correlation) throw new Error('SARA_CORRELATION_EVIDENCE_REQUIRED');
     if (echoedCorrelation && echoedCorrelation !== correlation) {
       throw new Error('SARA_CORRELATION_ID_MISMATCH');
     }
@@ -210,10 +233,20 @@ export async function requestSara(capability, payload = {}, correlationId) {
       correlationId: correlation,
       provider: 'SARA',
       payload: responsePayload,
+      ...(options.requireCorrelationEvidence ? { correlationVerified: true } : {}),
     };
   } finally {
     clearTimeout(timer);
   }
 }
 
+async function boundedJson(response,limit){
+  const declared=Number(response.headers.get('Content-Length')||0);
+  if(declared>limit) throw new Error('SARA_RESPONSE_BOUND');
+  if(!response.body)throw new Error('SARA_INVALID_RESPONSE');
+  const reader=response.body.getReader();let count=0;const chunks=[];
+  try {while(true){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>limit){await reader.cancel();throw new Error('SARA_RESPONSE_BOUND');}chunks.push(Buffer.from(value));}}
+  finally{reader.releaseLock();}
+  try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new Error('SARA_INVALID_RESPONSE');}
+}
 export { OPERATION_ROUTES };

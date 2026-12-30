@@ -9,3 +9,6 @@
 [submodule "integrations/soul-upstream/pydantic-ai"]
 	path = integrations/soul-upstream/pydantic-ai
 	url = https://github.com/pydantic/pydantic-ai.git
+[submodule "integrations/soul-upstream/hora-graph-core"]
+	path = integrations/soul-upstream/hora-graph-core
+	url = https://github.com/Vivien83/hora-graph-core.git

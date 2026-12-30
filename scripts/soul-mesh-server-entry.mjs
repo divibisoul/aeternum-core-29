@@ -1,16 +1,27 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { goRequest, legacyResponse } from './soul-mesh-wire-canonical.mjs';
 
 const publicPort = Number(process.env.SOUL_MESH_N01_PORT || process.env.PORT || 8080);
 const internalPort = publicPort + 1;
 const host = process.env.SOUL_MESH_N01_HOST || '0.0.0.0';
 const N07_URL = String(process.env.SOUL_MESH_N07_URL || '').trim().replace(/\/$/, '');
-const SECRET = String(process.env.SOUL_MESH_SECRET || process.env.SOUL_MESH_HMAC_SECRET || '').trim();
+const KEY1=String(process.env.SOUL_MESH_SECRET||'').trim(),KEY2=String(process.env.SOUL_MESH_HMAC_SECRET||'').trim();
+if(KEY1&&KEY2&&KEY1!==KEY2)throw new Error('MESH_SECRET_ALIAS_MISMATCH');
+const SECRET=KEY1||KEY2;
+const RELAY_TOKEN=String(process.env.SOUL_MESH_N01_RELAY_TOKEN||'').trim();
+const RELAY_IDS=new Map();
+function relayAuthorized(req){
+ if(Buffer.byteLength(RELAY_TOKEN)<32||RELAY_TOKEN===SECRET||RELAY_TOKEN===process.env.SOUL_MESH_TOKEN||RELAY_TOKEN===process.env.SOUL_CONTINUITY_MESH_KEY) return false;
+ const actual=Buffer.from(String(req.headers.authorization||'')),expected=Buffer.from('Bearer '+RELAY_TOKEN);
+ return actual.length===expected.length&&crypto.timingSafeEqual(actual,expected);
+}
 const PROTOCOL = 'soul-mesh/1';
 const CONTRACT_VERSION = '1.1.0';
-const child = spawn(process.execPath, ['scripts/soul-mesh-server.mjs'], {
-  env: { ...process.env, SOUL_MESH_N01_PORT: String(internalPort) },
+const childArgs=process.env.SOUL_HORTACORE_GATEWAY_OBSERVE==='true'?['--experimental-transform-types','--loader','./scripts/n01-ts-extension-loader.mjs','scripts/soul-mesh-server.mjs']:['scripts/soul-mesh-server.mjs'];
+const child = spawn(process.execPath, childArgs, {
+  env: { ...process.env, SOUL_MESH_SECRET:SECRET, SOUL_MESH_N01_PORT: String(internalPort) },
   stdio: 'inherit',
 });
 
@@ -68,7 +79,7 @@ function canonicalN07Relay(message, nonce) {
 }
 
 function signN07Relay(message, nonce) {
-  return crypto.createHmac('sha256', SECRET).update(canonicalN07Relay(message, nonce)).digest('hex');
+  return crypto.createHmac('sha256', SECRET).update(goRequest(message, nonce)).digest('hex');
 }
 
 function verifyN07Response(message) {
@@ -76,21 +87,7 @@ function verifyN07Response(message) {
   if (message.source !== 'N07' || message.target !== 'N01') throw new Error('INVALID_N07_RESPONSE_ROUTE');
   if (!message.correlationId || !message.nonce || !message.hmac) throw new Error('INVALID_N07_RESPONSE_AUTH');
   if (!Number.isFinite(message.timestamp) || Math.abs(Date.now() - message.timestamp) > 30_000) throw new Error('N07_RESPONSE_TIMESTAMP_OUT_OF_RANGE');
-  const unsigned = {
-    version: '1.0',
-    contractVersion: message.contractVersion,
-    messageId: message.id,
-    source: message.source,
-    target: message.target,
-    timestamp: message.timestamp,
-    nonce: message.nonce,
-    correlationId: message.correlationId,
-    type: message.kind === 'error' ? 'ERROR' : 'TASK_RESULT',
-    payload: { capability: message.capability || '', payload: message.payload || {} },
-    operation: message.operation,
-    metadata: message.metadata,
-  };
-  const canonical = JSON.stringify(unsigned);
+  const canonical = legacyResponse(message,message.nonce,true);
   const expected = crypto.createHmac('sha256', SECRET).update(canonical).digest('hex');
   const actual = String(message.hmac);
   if (expected.length !== actual.length || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(actual))) throw new Error('N07_RESPONSE_HMAC_INVALID');
@@ -98,11 +95,18 @@ function verifyN07Response(message) {
 
 async function relayToN07(message) {
   if (!N07_URL) throw new Error('SOUL_MESH_N07_URL_NOT_CONFIGURED');
-  if (!SECRET || SECRET.length < 16) throw new Error('SOUL_MESH_SECRET_NOT_CONFIGURED');
+  if (Buffer.byteLength(SECRET)<32) throw new Error('SOUL_MESH_SECRET_NOT_CONFIGURED');
   if (!message || message.protocol !== PROTOCOL || message.contractVersion !== CONTRACT_VERSION || message.source !== 'N01' || message.target !== 'N07') throw new Error('INVALID_N01_TO_N07_REQUEST');
   if (!message.id || !message.correlationId || message.kind !== 'request' || !message.capability || !Number.isFinite(message.timestamp)) throw new Error('INVALID_N01_TO_N07_REQUEST');
-  const nonce = crypto.randomUUID();
-  const signature = signN07Relay(message, nonce);
+  const now=Date.now();
+  if(Math.abs(now-message.timestamp)>30000||typeof message.id!=='string'||!message.id.trim()||message.id.length>128||typeof message.correlationId!=='string'||!message.correlationId.trim()||message.correlationId.length>512)throw new Error('N01_RELAY_IDENTITY_INVALID');
+  for(const [id,at] of RELAY_IDS)if(now-at>60000)RELAY_IDS.delete(id);
+  if(RELAY_IDS.has(message.id))throw new Error('N01_RELAY_EFFECT_ALREADY_OBSERVED');
+  if(RELAY_IDS.size>=4096)throw new Error('N01_RELAY_EFFECT_WINDOW_FULL');
+  RELAY_IDS.set(message.id,now);
+  const nonce = crypto.randomUUID().replaceAll('-','');
+  const wire={...message,nonce,meta:{...(message.meta||{}),transport:'HTTP',nonce,traceId:message.correlationId}};
+  const signature = signN07Relay(wire, nonce);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15_000);
   try {
@@ -114,14 +118,14 @@ async function relayToN07(message) {
         'x-soul-mesh-nonce': nonce,
         'x-soul-mesh-hmac': signature,
       },
-      body: JSON.stringify(message),
+      body: JSON.stringify(wire),
       signal: controller.signal,
-      cache: 'no-store',
+      cache: 'no-store',redirect:'error',
     });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(`N07_HTTP_${response.status}`);
-    if (body.correlationId !== message.correlationId) throw new Error('N07_CORRELATION_MISMATCH');
+    if (body.correlationId !== message.correlationId||body.capability!==message.capability||!['response','error'].includes(body.kind)) throw new Error('N07_CORRELATION_MISMATCH');
     verifyN07Response(body);
+    if (!response.ok&&body.kind!=='error') throw new Error(`N07_HTTP_${response.status}`);
     return body;
   } finally {
     clearTimeout(timer);
@@ -132,6 +136,9 @@ async function proxy(req, res) {
   const rawBody = req.method === 'POST' ? await readRequestBody(req) : Buffer.alloc(0);
 
   if (req.method === 'POST' && req.url === '/api/soul-mesh/n07') {
+    // This endpoint generates a trusted N01 signature. The claimed source
+    // field or a shared Mesh credential is not permission to sign as N01.
+    if(!relayAuthorized(req)){writeDirect(res,403,{error:'N01_RELAY_APP_AUTH_REQUIRED'});return;}
     try {
       const message = JSON.parse(rawBody.toString('utf8'));
       if (message?.source !== 'N01' || message?.target !== 'N07') {
@@ -150,7 +157,7 @@ async function proxy(req, res) {
   if (req.method === 'POST' && req.url === '/api/soul-mesh') {
     try {
       const message = JSON.parse(rawBody.toString('utf8'));
-      if (message?.protocol === PROTOCOL && message.source === 'N07' && message.target === 'N01') {
+      if (message?.protocol === PROTOCOL && message.source === 'N07' && message.target === 'N01' && ['response','error'].includes(message.kind)) {
         if (message.contractVersion !== CONTRACT_VERSION || !message.id || !message.correlationId || !['response', 'error'].includes(message.kind)) {
           writeDirect(res, 400, {
             protocol: PROTOCOL, contractVersion: CONTRACT_VERSION, id: crypto.randomUUID(),
@@ -160,7 +167,7 @@ async function proxy(req, res) {
           });
           return;
         }
-        if (SECRET && SECRET.length >= 16) verifyN07Response(message);
+        if(Buffer.byteLength(SECRET)<32){writeDirect(res,403,{error:'N07_RESPONSE_AUTH_REQUIRED'});return;} verifyN07Response(message);
         writeDirect(res, message.kind === 'error' ? 502 : 200, message);
         return;
       }
@@ -176,19 +183,8 @@ async function proxy(req, res) {
     upstream.on('data', chunk => chunks.push(Buffer.from(chunk)));
     upstream.on('end', () => {
       const body = Buffer.concat(chunks);
-      const contentType = String(upstream.headers['content-type'] || '');
-      let output = body;
-      if (req.url?.startsWith('/api/soul-mesh') && contentType.includes('application/json')) {
-        try {
-          const parsed = JSON.parse(body.toString('utf8'));
-          if (parsed?.protocol === PROTOCOL && parsed.contractVersion !== CONTRACT_VERSION) {
-            parsed.contractVersion = CONTRACT_VERSION;
-            output = Buffer.from(JSON.stringify(parsed));
-          }
-        } catch {
-          output = body;
-        }
-      }
+      // Forward exact bytes; never rewrite a signed response's version.
+      const output=body;
       const responseHeaders = { ...upstream.headers, 'content-length': String(output.length) };
       delete responseHeaders['transfer-encoding'];
       res.writeHead(upstream.statusCode || 502, responseHeaders);

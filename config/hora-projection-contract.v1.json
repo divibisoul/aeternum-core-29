@@ -1,0 +1,60 @@
+{
+  "contract_id": "soul.hora.projection/1",
+  "state": "CANDIDATE_IMPLEMENTED_LOCALLY",
+  "operation": "N01 local read-only HortaCore retrieval projection",
+  "source": {
+    "repository": "Vivien83/hora-graph-core",
+    "revision": "334f4f82d1c7525d29130ced9e6199e3633c0f61",
+    "source_tree": "9ac91665db807b5f5702a5b8eef1efd5163184b3",
+    "licenses": ["MIT", "Apache-2.0"],
+    "historical_n07_prs": [
+      {"number":152,"head":"aa3a9ddd02edd85f0de0f98fbaa18bec7c796376"},
+      {"number":160,"head":"cc0111663ff9c2aab6a46bcb6a3e2cf2ece46075"}
+    ],
+    "gitlink": "integrations/external/hora-graph-core",
+    "upstream_method": "HoraCore.text_search; BM25 lexical search; dedup disabled"
+  },
+  "native_authorities": {
+    "memory_and_state": "N01.HortaCore",
+    "independent_governance_and_continuity": "SARA",
+    "coordination_and_routing": "N07",
+    "foundation": "CCRO",
+    "authority_transfer": false,
+    "candidate_n01_parent": "fdc3629e18f48230e3d37680a4691ca001b1a0d5",
+    "candidate_n01_pr": 111,
+    "candidate_n01_issue": 110
+  },
+  "genealogy": {
+    "normative_record": {"repository":"divibisoul/campo-da-compreensao-regra-de-ouro","pr":54,"head":"ada987537dde534d0584559ab9548fca320af04c","path":"data/ccro-prompt-v4-candidate-genealogy.v1.json","status":"PROPOSED_NOT_CANONIZED"},
+    "foundation_refs":["V4-F1","V4-F2","V4-F3"],
+    "principle_refs":["V4-P1","V4-P3","V4-P4","V4-P5"],
+    "law_refs":["V4-L1","V4-L2","V4-L3","V4-L4","V4-L5"],
+    "rule_refs":["V4-R1","V4-R2","V4-R5","V4-R7","V4-R8","CCRO-UE-R4","CCRO-FAM-11"],
+    "retrospective_rule":"JACÓ-RETRO-01",
+    "retrospective_state":"USER_RECEIVED_CANDIDATE_NOT_CANONIZED",
+    "situated_definition":"A derived retrieval relation may augment relevance without acquiring the authority to forget, delete, rewrite or independently attest the original state.",
+    "mechanism":"queryHortaHoraProjection reads scoped native current records with a retained change identity, invokes the compiled pinned HORA library in an isolated ephemeral process and maps ranking back to source fingerprints.",
+    "fruit_condition":"A consumer receives evidence-bearing ranked references, exclusions and unranked identities rather than a second store or unsupported memory absence claim."
+  },
+  "inputs": ["query", "scopeId", "allowedKeys", "fieldSelectors(optional)", "limit"],
+  "authorization": "Trusted in-process N01 consumer must resolve scope and field access before invocation; scopeId is correlation, not a permission grant. No public Mesh route introduced.",
+  "output": ["contract", "sourceRevision", "authority", "scopeId", "state", "durable", "authorityTransferred", "stateMutated", "queryHash", "sourceSnapshotHash", "relationFingerprint", "hits", "exclusions", "unrankedKeys"],
+  "invariants": [
+    "Never mutate HortaCore or SARA records.",
+    "No authoritative or durable storage is created.",
+    "A retained version and a present value are distinct from absence of evidence.",
+    "No deduplication may collapse independently identified sources.",
+    "Only allowlisted records and explicitly selected structured fields are projected; accessors are not invoked.",
+    "A query-time projection of structured state is not a historical content seal.",
+    "Rejected or missing configuration does not promote a provider.",
+    "The local source build verifies the exact pin and clean src/Cargo.toml; the runtime verifies the configured executable digest.",
+    "Do not expose a public route until the owning runtime supplies authorization, evidence and a real federated test."
+  ],
+  "reciprocal_return": {
+    "N01_gives":"scoped native identity, current eligible value, retained sequence/timestamp",
+    "HORA_gives":"ranked native IDs derived from the actual lexical engine",
+    "fruit":"correlated reference candidates plus explicit exclusions, not replacement memory",
+    "N06_SARA_CCrO_consumer_binding":"PROPOSED_NOT_EXECUTED",
+    "reopen_on":["source pin change","lost provenance","unauthorized fields","unranked critical record","failed native execution","new durable ledger"]
+  }
+}
