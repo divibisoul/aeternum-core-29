@@ -1,4 +1,5 @@
 import {createHash,createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
+import {makeN01SandhiObservation,type SandhiPublisher} from './N01SandhiObservation';
 import {EventBus} from '../EventBus';
 import {FederatedObservationAdmission} from '../neural/VagusNerve';
 export const EVENT='soul.event.deliver@1.0.0';
@@ -35,7 +36,7 @@ export class N01CirculationReceiver {
  private readonly history:Receipt[]=[];
  private readonly offEvent:()=>void;
  private readonly gate:FederatedObservationAdmission;private inflight=0;
- constructor(private readonly target:string,private readonly key:string,private readonly clock=Date.now,private readonly origin="N02"){
+ constructor(private readonly target:string,private readonly key:string,private readonly clock=Date.now,private readonly origin="N02",private readonly sandhiPublisher?:SandhiPublisher){
    if(target!==OWNER||!allowedOrigin(origin)||Buffer.byteLength(key)<32)throw err('CIRCULATION_CONFIG_INVALID',503);
    this.gate=new FederatedObservationAdmission(clock);
    this.offEvent=EventBus.on('soul.federated.event.received',message=>this.consume(message));
@@ -81,12 +82,19 @@ export class N01CirculationReceiver {
       const delivery={payload:structuredClone(p),correlationId:m.correlationId,admissionToken};
       if(event)await EventBus.emit('soul.federated.event.received',delivery);else this.regulate(delivery);
       const receipt=this.receipts.get(identifier);if(!receipt)throw err('CIRCULATION_SUBSCRIBER_UNCONFIRMED',502);
+      // Observation cannot retry or revoke an already completed owner effect.
+      if(this.sandhiPublisher){
+        try{const observation=makeN01SandhiObservation(m.capability!,this.origin,m.correlationId,p,receipt);if(observation)await this.sandhiPublisher(observation);}
+        catch{ console.warn(JSON.stringify({kind:'N01_SANDHI_OBSERVATION',operation_correlation_id:m.correlationId,state:'UNCONFIRMED'})); }
+      }
       const receipt_b64=Buffer.from(JSON.stringify({...receipt,origin:this.origin})).toString('base64');
       return {receipt_b64,consumerProof:v3(this.key,'/receipt',this.origin,this.target,m.capability,m.correlationId,receipt_b64)};
    }finally{this.inflight--;this.receipts.delete(identifier);this.admitted.delete(identifier)}
  }
  dispose(){this.offEvent()}
 }
+let sandhiPublisher:SandhiPublisher|undefined;
+export function configureN01SandhiPublisher(publisher:SandhiPublisher){if(receivers.size||sandhiPublisher)throw err('SANDHI_PUBLISHER_ALREADY_CONFIGURED');sandhiPublisher=publisher;}
 const receivers=new Map<string,{key:string,receiver:N01CirculationReceiver}>();
 const keyFor=(origin:string)=>process.env['SOUL_CIRCULATION_'+origin+'_'+OWNER+'_KEY']||'';
 const configured=(origin:string)=>{
@@ -106,6 +114,6 @@ export async function receiveN01Circulation(m:Inbound){
  let entry=receivers.get(origin);
  // A changed secret requires a controlled process restart; never reset replay state.
  if(entry&&entry.key!==key)throw err('CIRCULATION_CONFIG_INVALID',503);
- if(!entry){entry={key,receiver:new N01CirculationReceiver(OWNER,key,Date.now,origin)};receivers.set(origin,entry);}
+ if(!entry){entry={key,receiver:new N01CirculationReceiver(OWNER,key,Date.now,origin,sandhiPublisher)};receivers.set(origin,entry);}
  return entry.receiver.receive(m);
 }
