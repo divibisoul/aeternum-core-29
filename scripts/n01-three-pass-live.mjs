@@ -34,7 +34,7 @@ try{
    const t=new SoulMeshHttpTransport(ep+'/api/soul-mesh',{strictPeer:wireTarget,hmacSecret:secret,timeoutMs:10000,retries:0,headers:{authorization:'Bearer '+env.SOUL_MESH_TOKEN}});
    let reply;t.onMessage(m=>{reply=m});await t.send(msg);
    if(!reply)throw new Error('NO_AUTHENTICATED_RESPONSE');
-   if(key&&reply.kind==='response'&&['soul.event.deliver@1.0.0','soul.vagus.regulate@1.0.0'].includes(capability))verifyN01CirculationReceipt(capability,corr,reply.payload,key);return reply;
+   if(key&&reply.kind==='response'&&['soul.event.deliver@1.0.0','soul.vagus.regulate@1.0.0'].includes(capability))reply.payload=verifyN01CirculationReceipt(capability,corr,reply.payload,key);return reply;
  }
  const sara=async(cap,p,corr)=>requestSara(cap,p,corr,{strictCorrelation:true,requireCorrelationEvidence:true,...(cap==='sara.vagus.publish'&&env.SOUL_N01_CIRCULATION_KEY?{n01Circulation:true}:{})});
  function nativeResult(reply){if(reply.kind==='error'||['error','blocked','rejected','failed'].includes(reply.payload?.status))throw Object.assign(new Error('DESTINATION_REJECTED:'+JSON.stringify(reply.payload).slice(0,400)),{reply});return reply.payload;}
@@ -81,7 +81,7 @@ try{
    catch(err){await save({target,mechanism:'EVENT_BUS',state:'FAILED',detail:err.message});}
    const receipt=await nerve.sendRemoteEfferent(target,'calm',{processingRateFactor:.5},.85,unique());
    // Prove actual scoped control: four event observations pass, fifth refused during the new window.
-   if(receipt.state==='APPLIED'&&['SARA','CCRO','N02','N03','N04','N05','N06'].includes(target)){
+   if(receipt.state==='APPLIED'&&['SARA','CCRO','N02','N03','N04','N05','N06','N07','JEV'].includes(target)){
      const limited=[];
      for(let i=0;i<5;i++){
        try{const e=await eventBridge.publish(target,{origin:'N01',fixture:true,value:i});limited.push(e.state==='FAILED'?e.detail:e.state)}catch(err){limited.push(String(err.message))}
