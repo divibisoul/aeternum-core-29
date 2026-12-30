@@ -26,6 +26,18 @@ const hortaGatewayObserver = process.env.SOUL_HORTACORE_GATEWAY_OBSERVE==='true'
       : (()=>{throw new Error('HORTACORE_GATEWAY_PROOF_REQUIRES_AUTHENTICATED_LOOPBACK')})())
   : null;
 const originCirculation=process.env.SOUL_N01_CIRCULATION_ENABLED==='true'&&HOST==='127.0.0.1'&&Buffer.byteLength(SECRET)>=32?await import('../src/core/mesh/FederatedCirculationReceiver.ts'):null;
+if(process.env.SOUL_N01_SANDHI_OBSERVATION_ENABLED==='true'){
+ if(!originCirculation||Buffer.byteLength(process.env.SOUL_N01_CIRCULATION_KEY||'')<32)throw Error('N01_SANDHI_REQUIRES_AUTHENTICATED_LEGACY_ROUTE');
+ const {N01FederatedEventBridge}=await import('../src/core/mesh/N01FederatedEventBridge.ts');
+ const {createN01LegacySandhiRoute}=await import('./n01-sandhi-legacy.mjs');
+ const bridge=new N01FederatedEventBridge();bridge.register('CCRO',createN01LegacySandhiRoute(requestSara));
+ originCirculation.configureN01SandhiPublisher(async observation=>{
+  const result=await bridge.publish('CCRO',observation);
+  // Receipt states are explicitly logged; no replay of the owner operation.
+  console.info(JSON.stringify({kind:'N01_SANDHI_OBSERVATION',cycle_id:observation.cycle_id,state:result.state}));
+  return result;
+ });
+}
 const saraOriginReady=process.env.SOUL_ORIGIN_CIRCULATION_V3_ENABLED==='true'&&HOST==='127.0.0.1'&&Buffer.byteLength(SECRET)>=32;
 const circulationCaps=['soul.event.deliver@1.0.0','soul.vagus.regulate@1.0.0'];
 const FUSION_VERSION = '1.4';
