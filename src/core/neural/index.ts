@@ -20,3 +20,5 @@ export { InformationChannel } from './InformationChannel';
 export * from './types';
 
 export { ClareiraBridge } from './ClareiraBridge';
+
+export { VagusNerve } from './VagusNerve';

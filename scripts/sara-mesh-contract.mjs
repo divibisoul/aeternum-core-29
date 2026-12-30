@@ -18,6 +18,21 @@ export function createSaraMeshRelay({clock=()=>Date.now(),call=requestSara,conti
   const continuity=continuityCapability(base)?continuityAuth(message,secret):null;
   if(continuity)payload=continuity.body;
   if(typeof payload.correlation_id==='string'&&payload.correlation_id!==message.correlationId)throw new Error('SARA_SIGNED_CORRELATION_MISMATCH');
+  if(base==='sara.vagus.publish'){
+   // A transport identity is not interchangeable with the reported domain slot.
+   // N07 is the existing OctaCore scheduler authority; legacy G0..G7 events
+   // are explicitly observations reported by N07, never native peer claims.
+   const claimed=payload.source;
+   const owned=typeof claimed==='string'&&(claimed===message.source||claimed.startsWith(message.source+'.')||claimed.startsWith(message.source+':'));
+   const scheduler=message.source==='N07'&&typeof claimed==='string'&&/^G[0-7]$/.test(claimed)&&['signal.throttle','signal.halt','signal.resume','gpu.submit','gpu.result','gpu.barrier'].includes(payload.type);
+   if(!owned&&!scheduler)throw new Error('VAGUS_SOURCE_IDENTITY_MISMATCH');
+   if(payload.correlation_id!==message.correlationId)throw new Error('SARA_SIGNED_CORRELATION_MISMATCH');
+   const provenance=payload.provenance??{};
+   if(typeof provenance!=='object'||Array.isArray(provenance)||Object.hasOwn(provenance,'mesh_relay'))throw new Error('VAGUS_RELAY_PROVENANCE_RESERVED');
+   payload={...payload,provenance:{...provenance,mesh_relay:{reported_by:message.source,gateway:'N01',correlation_id:message.correlationId,scope:scheduler?'OCTACORE_SLOT_REPORTED_BY_N07_NOT_NATIVE_ORIGIN':'SIGNED_MESH_SOURCE_BOUND'}}};
+   if(Buffer.byteLength(JSON.stringify(payload),'utf8')>MAX_PAYLOAD_BYTES)throw new Error('SARA_MESH_PAYLOAD_INVALID');
+  }
+
   if(!READ_ONLY.has(base)){
    const now=clock();
    for(const [id,at] of seen)if(now-at>=WINDOW_MS)seen.delete(id);

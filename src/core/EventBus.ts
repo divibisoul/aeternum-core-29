@@ -47,6 +47,8 @@ export interface AeternumEvents {
   'clareira.degraded': { reason: string };
   'clareira.started': { at: number };
   'clareira.stopped': { at: number };
+  // Observations only: EventBus does not authorize or execute vagal commands.
+  'clareira.vagus.observation': { direction: 'AFFERENT' | 'EFFERENT'; state: 'DELIVERED' | 'APPLIED' | 'NO_EFFECT' | 'REJECTED'; nodeId: string; signalId: string; causationId?: string; reason?: string };
 }
 export interface TelemetryData { latencyMs: number; tokensPerSecond: number; activeModules: number; memoryUsage: number; uptime: number; }
 type EventCallback<T> = (data: T) => void | Promise<void>;
@@ -60,13 +62,18 @@ class EventBusImpl {
   on<K extends keyof AeternumEvents>(event: K, callback: EventCallback<AeternumEvents[K]>): UnsubscribeFn { return this.addListener(event, callback, false); }
   once<K extends keyof AeternumEvents>(event: K, callback: EventCallback<AeternumEvents[K]>): UnsubscribeFn { return this.addListener(event, callback, true); }
   async emit<K extends keyof AeternumEvents>(event: K, data: AeternumEvents[K]): Promise<void> {
-    this.logEvent(event, data); const listeners = this.listeners.get(event); if (!listeners?.length) return;
-    const copy = [...listeners]; await Promise.allSettled(copy.map(async (sub) => { try { await sub.callback(data); } catch (error) { console.error(`[EventBus] ${String(event)}`, error); if (event !== 'system:error') await this.emit('system:error', { error: error instanceof Error ? error.message : 'Unknown error', context: `EventBus listener for ${String(event)}` }); } }));
+    this.logEvent(event, this.snapshotEvent(event, data)); const listeners = this.listeners.get(event); if (!listeners?.length) return;
+    const copy = [...listeners]; await Promise.allSettled(copy.map(async (sub) => { try { await sub.callback(this.snapshotEvent(event, data)); } catch (error) { console.error(`[EventBus] ${String(event)}`, error); if (event !== 'system:error') await this.emit('system:error', { error: error instanceof Error ? error.message : 'Unknown error', context: `EventBus listener for ${String(event)}` }); } }));
     this.listeners.set(event, listeners.filter(sub => !sub.once || !copy.includes(sub)));
   }
   off<K extends keyof AeternumEvents>(event: K): void { this.listeners.delete(event); }
   clear(): void { this.listeners.clear(); }
-  getLog(): Array<{ event: string; data: unknown; timestamp: number }> { return [...this.eventLog]; }
+  getLog(): Array<{ event: string; data: unknown; timestamp: number }> { return this.eventLog.map(item => item.event === "clareira.vagus.observation" ? {...item, data: this.snapshotEvent(item.event, item.data)} : item); }
+  private snapshotEvent<T>(event: string, data: T): T {
+    // New typed, flat metadata observations cannot be changed by another
+    // consumer. Retain historical behavior for unrelated event contracts.
+    return event === "clareira.vagus.observation" ? structuredClone(data) : data;
+  }
   listenerCount<K extends keyof AeternumEvents>(event: K): number { return this.listeners.get(event)?.length ?? 0; }
   private addListener<K extends keyof AeternumEvents>(event: K, callback: EventCallback<AeternumEvents[K]>, once: boolean): UnsubscribeFn { const id = ++this.subscriptionId; const subscription = { id, callback: callback as EventCallback<unknown>, once }; if (!this.listeners.has(event)) this.listeners.set(event, []); this.listeners.get(event)!.push(subscription); return () => { const subs = this.listeners.get(event); if (subs) { const index = subs.findIndex(s => s.id === id); if (index > -1) subs.splice(index, 1); } }; }
   private logEvent(event: string, data: unknown): void { this.eventLog.push({ event, data, timestamp: Date.now() }); if (this.eventLog.length > this.maxLogSize) this.eventLog.shift(); if (import.meta.env?.DEV) console.log(`[EventBus] ${event}`, data); }

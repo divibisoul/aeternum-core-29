@@ -13,6 +13,7 @@ import { ProcessingNode } from './ProcessingNode';
 import { NucleoRaizAlma } from './NucleoRaizAlma';
 import { homeostasisManager, HomeostasisManager } from './HomeostasisManager';
 import { InformationChannel } from './InformationChannel';
+import { VagusNerve } from './VagusNerve';
 import {
   type SystemMetrics,
   type InformationPacket,
@@ -29,6 +30,7 @@ class ProjetoClareiraSystem {
   private allNodes: ProcessingNode[] = [];
   private channels: InformationChannel[] = [];
   private homeostasis: HomeostasisManager;
+  private readonly vagus: VagusNerve;
   
   private _initialized = false;
   private _running = false;
@@ -54,6 +56,9 @@ class ProjetoClareiraSystem {
     
     // Referência ao HomeostasisManager
     this.homeostasis = homeostasisManager;
+    this.vagus = new VagusNerve(this.homeostasis);
+    this.homeostasis.attachVagus(this.vagus);
+    for (const node of this.allNodes) this.vagus.registerNode(node);
 
     EventBus.emit('module:registered', {
       id: 'projeto-clareira',
@@ -152,6 +157,7 @@ class ProjetoClareiraSystem {
 
     // Iniciar homeostase
     this.homeostasis.start();
+    this.vagus.start();
 
     this._running = true;
 
@@ -171,6 +177,7 @@ class ProjetoClareiraSystem {
     console.log('[ProjetoClareira] Parando sistema...');
 
     // Parar homeostase
+    this.vagus.stop();
     this.homeostasis.stop();
 
     // Parar todos os nós
@@ -323,6 +330,7 @@ class ProjetoClareiraSystem {
     const avgLoad = nodeMetrics.reduce((sum, m) => sum + (m.energy / 100), 0) / nodeMetrics.length;
     const avgTemp = nodeMetrics.reduce((sum, m) => sum + m.temperature, 0) / nodeMetrics.length;
     const totalPackets = nodeMetrics.reduce((sum, m) => sum + m.packetsProcessed, 0);
+    const vagus = this.vagus.snapshot();
 
     return {
       totalNodes: this.allNodes.length,
@@ -333,6 +341,10 @@ class ProjetoClareiraSystem {
       turboActive: homeostasisMetrics.turboActive,
       packetsProcessed: totalPackets,
       tunelamentosRealizados: this.packetsInjected,
+      vagalTone: vagus.vagalTone,
+      activeVagusBranches: vagus.activeNodeBranches,
+      redundantVagusBranches: vagus.redundantBranches,
+      vagalSignalLatencyMs: vagus.observedLatencyMs ?? undefined,
       timestamp: Date.now(),
     };
   }

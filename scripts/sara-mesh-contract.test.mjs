@@ -33,3 +33,24 @@ test('candidate shared contract has exactly the implemented relay capabilities',
  assert.deepEqual(manifest.capabilities.map(x=>x.id),SARA_MESH_CAPABILITIES);
  assert.equal(manifest.native_owner,'SARA');assert.equal(manifest.authority_transfer,false);
 });
+
+test('Vagus source identity cannot be borrowed by another signed peer',async()=>{
+ let calls=0;
+ const relay=createSaraMeshRelay({call:async(c,p,cor)=>{calls++;return{provider:'SARA',correlationId:cor,correlationVerified:true,payload:{operation:'vagus',event:{source_module:p.source,provenance:p.provenance}}}}});
+ const message={...original,id:'vagus-foreign',capability:'sara.vagus.publish@1.0.0',payload:{vagus_version:'1.0',message_id:'event-1',correlation_id:original.correlationId,source:'N02',target:'SARA',type:'soul.test.observation',priority:1,ttl:1000,payload:{}}};
+ await assert.rejects(relay(message,secret),/VAGUS_SOURCE_IDENTITY_MISMATCH/);
+ assert.equal(calls,0);
+ const owned={...message,id:'vagus-own',payload:{...message.payload,source:'N06'}};
+ const own=await relay(owned,secret);
+ assert.equal(own.payload.event.provenance.mesh_relay.reported_by,'N06');
+ assert.equal(own.payload.event.provenance.mesh_relay.scope,'SIGNED_MESH_SOURCE_BOUND');
+ assert.equal(calls,1);
+ const forged={...owned,id:'vagus-forged-provenance',payload:{...owned.payload,provenance:{mesh_relay:{reported_by:'N02'}}}};
+ await assert.rejects(relay(forged,secret),/VAGUS_RELAY_PROVENANCE_RESERVED/);
+ assert.equal(calls,1);
+ const scheduler={...message,id:'vagus-g7',source:'N07',payload:{...message.payload,source:'G7',type:'signal.throttle'}};
+ const slot=await relay(scheduler,secret);
+ assert.equal(slot.payload.event.source_module,'G7');
+ assert.equal(slot.payload.event.provenance.mesh_relay.reported_by,'N07');
+ assert.equal(slot.payload.event.provenance.mesh_relay.scope,'OCTACORE_SLOT_REPORTED_BY_N07_NOT_NATIVE_ORIGIN');
+});
