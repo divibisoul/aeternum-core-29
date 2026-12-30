@@ -89,6 +89,14 @@ function routeFor(capability, payload) {
   return route;
 }
 
+// A witness belongs to the exact locally authenticated adapter result,
+// not a serialized caller assertion. No raw MAC or body is retained.
+const verifiedN01Receipts=new WeakMap();
+export function readVerifiedN01Receipt(result){
+  const proof=result && verifiedN01Receipts.get(result);
+  return proof?{...proof}:null;
+}
+
 function isRecord(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -195,7 +203,7 @@ export async function requestSara(capability, payload = {}, correlationId, optio
     }
 
     const encodedBody = body === undefined ? undefined : JSON.stringify(body);
-    let circulationReceiptVerifier;
+    let circulationReceiptVerifier,verifiedCirculationProof;
     if(options.n01Circulation === true){
       const key=process.env.SOUL_N01_CIRCULATION_KEY||'';
       const targetUrl=new URL(baseUrl);
@@ -206,6 +214,9 @@ export async function requestSara(capability, payload = {}, correlationId, optio
         const actual=response.headers.get('X-N01-Circulation-Receipt-Hmac')||'';
         const expected=createHmac('sha256',key).update('receipt:'+requestDigest+':').update(bytes).digest('hex');
         if(!/^[a-f0-9]{64}$/.test(actual)||!timingSafeEqual(Buffer.from(actual,'hex'),Buffer.from(expected,'hex')))throw new Error('N01_CIRCULATION_RECEIPT_AUTH_INVALID');
+        verifiedCirculationProof={scheme:'N01_SARA_LEGACY_HMAC_SHA256',verified:true,
+          request_body_sha256:requestDigest,response_body_sha256:createHash('sha256').update(bytes).digest('hex'),
+          receipt_mac_sha256:createHash('sha256').update(Buffer.from(actual,'hex')).digest('hex')};
       };
     }
     const response = await fetch(baseUrl + route.path, {
@@ -243,13 +254,15 @@ export async function requestSara(capability, payload = {}, correlationId, optio
       throw new Error('SARA_CORRELATION_ID_MISMATCH');
     }
 
-    return {
+    const result={
       capability,
       correlationId: correlation,
       provider: 'SARA',
       payload: responsePayload,
       ...(options.requireCorrelationEvidence ? { correlationVerified: true } : {}),
     };
+    if(verifiedCirculationProof&&options.strictCorrelation&&options.requireCorrelationEvidence)verifiedN01Receipts.set(result,Object.freeze(verifiedCirculationProof));
+    return result;
   } finally {
     clearTimeout(timer);
   }

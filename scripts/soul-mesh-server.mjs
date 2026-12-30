@@ -30,11 +30,14 @@ if(process.env.SOUL_N01_SANDHI_OBSERVATION_ENABLED==='true'){
  if(!originCirculation||Buffer.byteLength(process.env.SOUL_N01_CIRCULATION_KEY||'')<32)throw Error('N01_SANDHI_REQUIRES_AUTHENTICATED_LEGACY_ROUTE');
  const {N01FederatedEventBridge}=await import('../src/core/mesh/N01FederatedEventBridge.ts');
  const {createN01LegacySandhiRoute}=await import('./n01-sandhi-legacy.mjs');
- const bridge=new N01FederatedEventBridge();bridge.register('CCRO',createN01LegacySandhiRoute(requestSara));
+ const {HortaCoreSandhiReference}=await import('../src/core/mesh/HortaCoreSandhiReference.ts');
+ const projection=new HortaCoreSandhiReference();
+ const bridge=new N01FederatedEventBridge();bridge.register('CCRO',createN01LegacySandhiRoute(requestSara,ref=>projection.record(ref)));
  originCirculation.configureN01SandhiPublisher(async observation=>{
   const result=await bridge.publish('CCRO',observation);
   // Receipt states are explicitly logged; no replay of the owner operation.
-  console.info(JSON.stringify({kind:'N01_SANDHI_OBSERVATION',cycle_id:observation.cycle_id,state:result.state}));
+  console.info(JSON.stringify({kind:'N01_SANDHI_OBSERVATION',cycle_id:observation.cycle_id,state:result.state,
+    identity_link_state:result.identityLink?.state??'LACUNA',...(result.identityLink?.reference?{identity_reference:result.identityLink.reference}:{})}));
   return result;
  });
 }
