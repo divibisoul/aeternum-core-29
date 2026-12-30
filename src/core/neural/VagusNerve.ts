@@ -367,3 +367,19 @@ export class VagusNerve {
 }
 
 export type { VagusBranch };
+
+
+// Scoped gateway observation admission: separate from physical node homeostasis.
+// A remote command cannot alter another origin's allowance or any local node.
+export class FederatedObservationAdmission {
+ private state={limit:8,used:0,expires:0};
+ constructor(private readonly clock=Date.now){}
+ private window(){if(this.clock()>=this.state.expires)this.state={limit:8,used:0,expires:this.clock()+10000};return this.state}
+ consume(){const state=this.window();if(state.used>=state.limit)return false;state.used++;return true}
+ calm(factor:number){
+   if(!Number.isFinite(factor)||factor<.1||factor>1)throw Error('CIRCULATION_CONTROL_INVALID');
+   const state=this.window(),before=state.limit,after=Math.max(1,Math.floor(8*factor));
+   if(before!==after)this.state={limit:after,used:0,expires:this.clock()+10000};
+   return {before,after,state:before===after?'NO_EFFECT':'APPLIED'};
+ }
+}

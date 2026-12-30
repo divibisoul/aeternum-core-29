@@ -40,6 +40,7 @@ export interface AeternumEvents {
   'nav:module:select': { moduleId: string };
   'nav:settings:open': void;
   'soul:mesh:message': unknown;
+  'soul.federated.event.received': {payload:Record<string,unknown>;correlationId:string;admissionToken:string};
   'soul.federated.event.outbound': { eventId:string; origin:'N01'; target:string; correlationId:string; type:'soul.observation'; data:Record<string,unknown> };
   'aeternum:bridge': { event:string; data:unknown };
   'clareira.packet.ingested': { correlationId: string; sourceId: string };
@@ -72,11 +73,11 @@ class EventBusImpl {
   }
   off<K extends keyof AeternumEvents>(event: K): void { this.listeners.delete(event); }
   clear(): void { this.listeners.clear(); }
-  getLog(): Array<{ event: string; data: unknown; timestamp: number }> { return this.eventLog.map(item => (item.event === "clareira.vagus.observation" || item.event === "soul.federated.event.outbound") ? {...item, data: this.snapshotEvent(item.event, item.data)} : item); }
+  getLog(): Array<{ event: string; data: unknown; timestamp: number }> { return this.eventLog.map(item => (item.event === "clareira.vagus.observation" || item.event === "soul.federated.event.outbound" || item.event === "soul.federated.event.received") ? {...item, data: this.snapshotEvent(item.event, item.data)} : item); }
   private snapshotEvent<T>(event: string, data: T): T {
     // New typed, flat metadata observations cannot be changed by another
     // consumer. Retain historical behavior for unrelated event contracts.
-    return (event === "clareira.vagus.observation" || event === "soul.federated.event.outbound") ? structuredClone(data) : data;
+    return (event === "clareira.vagus.observation" || event === "soul.federated.event.outbound" || event === "soul.federated.event.received") ? structuredClone(data) : data;
   }
   listenerCount<K extends keyof AeternumEvents>(event: K): number { return this.listeners.get(event)?.length ?? 0; }
   private addListener<K extends keyof AeternumEvents>(event: K, callback: EventCallback<AeternumEvents[K]>, once: boolean): UnsubscribeFn { const id = ++this.subscriptionId; const subscription = { id, callback: callback as EventCallback<unknown>, once }; if (!this.listeners.has(event)) this.listeners.set(event, []); this.listeners.get(event)!.push(subscription); return () => { const subs = this.listeners.get(event); if (subs) { const index = subs.findIndex(s => s.id === id); if (index > -1) subs.splice(index, 1); } }; }
