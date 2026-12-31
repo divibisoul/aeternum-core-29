@@ -5,11 +5,43 @@ concurrency:
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'feat/ccro-horta-v3-attested-remote-20261230'
+    paths:
+      - 'src/core/hortaCore.ts'
+      - 'src/core/mesh/HortaCore*'
+      - 'scripts/n01-sandhi-*.mjs'
+      - 'scripts/n01-horta-v3-attestation.test.mjs'
+      - 'scripts/sara-origin-circulation*.mjs'
+      - 'scripts/sara-federation.mjs'
+      - 'scripts/n01-ts-extension-loader.mjs'
+      - '.github/workflows/horta-core-continuity.yml'
 
 permissions:
   contents: read
 jobs:
+  n01-native-horta-boundary:
+    name: N01 local HortaCore signed reference and relay boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test existing local native mechanisms and signed fixture boundaries
+        run: >-
+          node --experimental-transform-types --loader ./scripts/n01-ts-extension-loader.mjs --test
+          scripts/n01-horta-v3-attestation.test.mjs
+          scripts/n01-sandhi-horta.test.mjs
+          scripts/n01-sandhi-legacy.test.mjs
+          scripts/sara-origin-circulation.test.mjs
+
   verify:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
