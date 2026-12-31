@@ -1,6 +1,7 @@
 import {createHash,createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
 import {makeN01SandhiObservation,type SandhiPublisher} from './N01SandhiObservation';
 import {EventBus} from '../EventBus';
+import {validateCausalObservation,n01CausalLedger,type CausalChain} from './FederatedCausalChain';
 import {FederatedObservationAdmission} from '../neural/VagusNerve';
 export const EVENT='soul.event.deliver@1.0.0';
 export const CONTROL='soul.vagus.regulate@1.0.0';
@@ -65,9 +66,11 @@ export class N01CirculationReceiver {
    if(p.origin!==this.origin||p.target!==this.target)throw err('CIRCULATION_IDENTITY');
    const event=m.capability===EVENT;
    let identifier:string;
+   let causal:CausalChain|null=null;
    if(event){
       if(!exact(p,['origin','target','eventId','correlationId','type','data'])||!id(p.eventId)||p.correlationId!==m.correlationId||p.type!=='soul.observation'||!record(p.data)||Buffer.byteLength(JSON.stringify(p.data))>4096)throw err('CIRCULATION_EVENT_INVALID');
       identifier=p.eventId;
+      causal=validateCausalObservation(p.data as Record<string,unknown>,identifier,this.origin,this.target,this.clock());
    }else{
       if(!exact(p,['origin','target','commandId','causationId','command','processingRateFactor','priority'])||!id(p.commandId)||p.causationId!==m.correlationId||p.command!=='calm'||typeof p.processingRateFactor!=='number'||!Number.isFinite(p.processingRateFactor)||p.processingRateFactor<.1||p.processingRateFactor>1||typeof p.priority!=='number'||!Number.isFinite(p.priority)||p.priority<0||p.priority>1)throw err('CIRCULATION_CONTROL_INVALID');
       identifier=p.commandId;
@@ -75,6 +78,7 @@ export class N01CirculationReceiver {
    for(const [k,t] of this.seen)if(this.clock()-t>=120000)this.seen.delete(k);
    if(this.seen.has(identifier))throw err('CIRCULATION_DUPLICATE',409);
    if(this.seen.size>=4096||this.inflight>=3)throw err('CIRCULATION_CAPACITY',429);
+   n01CausalLedger.admit(causal,this.clock());
    this.seen.set(identifier,this.clock());
    if(event&&!this.gate.consume())throw err('CIRCULATION_RATE_LIMIT',429);
    this.inflight++;const admissionToken=randomUUID();this.admitted.set(identifier,{token:admissionToken,correlation:m.correlationId});
