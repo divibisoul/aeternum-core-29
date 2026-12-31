@@ -1,0 +1,41 @@
+{
+  "schema": "soul.causal-chain/1",
+  "scope": "OPTIONAL_TAGGED_FEDERATED_OBSERVATION_CAUSAL_GUARD_NOT_AUTHORITY_OR_GLOBAL_PROOF",
+  "field": "soul_causal_chain_v1",
+  "foundation": "Authenticated relation identity and time-bounded genealogy",
+  "principle": "Preserve explicit return receipts separately from new effects",
+  "law": "Root identity preserved within a declared chain; no revisiting owner; finite hop budget; 30s validity",
+  "rule": "When tagged, validate exact shape, sender tail and root, unique path, destination not visited, fixed budget and expiry before local admission; record accepted roots in finite owner-local memory; no implicit promotion of legacy or replay of unknown effect.",
+  "maxHops": 8,
+  "ttlMs": 30000,
+  "ownerIds": [
+    "N01",
+    "N02",
+    "N03",
+    "N04",
+    "N05",
+    "N06",
+    "N07",
+    "SARA",
+    "CCRO",
+    "JEV"
+  ],
+  "requiredFields": [
+    "schema",
+    "root_event_id",
+    "root_origin",
+    "issued_at_ms",
+    "path",
+    "hop",
+    "remaining_hops",
+    "parent_event_id"
+  ],
+  "legacy": "PRESERVED_NOT_CERTIFIED_DISTRIBUTED_CAUSAL",
+  "receipt": "Separate signed receipt, not a new event",
+  "limits": [
+    "per-hop signed declaration is not full lineage proof",
+    "new root fraud not prevented solely by path validation",
+    "persisted dedup and all owners still required",
+    "no automatic authority or training"
+  ]
+}

@@ -53,7 +53,11 @@ export interface AeternumEvents {
   'clareira.vagus.observation': { direction: 'AFFERENT' | 'EFFERENT'; state: 'DELIVERED' | 'APPLIED' | 'NO_EFFECT' | 'REJECTED'; nodeId: string; signalId: string; causationId?: string; reason?: string };
 }
 export interface TelemetryData { latencyMs: number; tokensPerSecond: number; activeModules: number; memoryUsage: number; uptime: number; }
-type EventCallback<T> = (data: T) => void | Promise<void>;
+export type BoundedEventReceipt = { traceId:string; event:string; state:'DELIVERED'|'NO_SUBSCRIBERS'|'PARTIAL'|'REJECTED'; listenerCount:number; completed:number; failed:number; reason?:string; rejectedDescendants:number; scope:'PROCESS_LOCAL_CAUSAL_DISPATCH_ONLY' };
+export type BoundedEventContext = { readonly traceId:string; readonly path:readonly string[]; emit<K extends keyof AeternumEvents>(event:K,data:AeternumEvents[K]):Promise<BoundedEventReceipt> };
+type EventCallback<T> = (data: T, context?:BoundedEventContext) => void | Promise<void>;
+type CausalBudget = {traceId:string; count:number; rejected:number; failed:number; deadline:number};
+const MAX_CAUSAL_DEPTH=8,MAX_CAUSAL_DISPATCHES=64,MAX_CAUSAL_LISTENERS=64,CAUSAL_WINDOW_MS=15000;
 type UnsubscribeFn = () => void;
 interface Subscription { id: number; callback: EventCallback<unknown>; once: boolean; }
 class EventBusImpl {
@@ -70,6 +74,40 @@ class EventBusImpl {
     this.listeners.set(event, listeners.filter(sub => !sub.once));
     await Promise.allSettled(copy.map(async (sub) => { try { await sub.callback(this.snapshotEvent(event, data)); } catch (error) { console.error(`[EventBus] ${String(event)}`, error); if (event !== 'system:error') await this.emit('system:error', { error: error instanceof Error ? error.message : 'Unknown error', context: `EventBus listener for ${String(event)}` }); } }));
 
+  }
+  /** Explicit causal context, same subscriber registry. Legacy emit remains
+   * intact. Only descendants emitted through the supplied context share the
+   * budget; this is not a distributed loop guard or execution authorization.
+   * Deadlines block subsequent dispatch, not an already running callback. */
+  emitBounded<K extends keyof AeternumEvents>(event:K,data:AeternumEvents[K],traceId:string):Promise<BoundedEventReceipt>{
+    if(typeof traceId!=='string'||! /^[A-Za-z0-9._:-]{1,128}$/.test(traceId))throw new Error('EVENT_TRACE_ID_REQUIRED');
+    return this.dispatchBounded(event,data,{traceId,count:0,rejected:0,failed:0,deadline:Date.now()+CAUSAL_WINDOW_MS},[]);
+  }
+  private async dispatchBounded<K extends keyof AeternumEvents>(event:K,data:AeternumEvents[K],budget:CausalBudget,path:readonly string[]):Promise<BoundedEventReceipt>{
+    const base={traceId:budget.traceId,event:String(event),scope:'PROCESS_LOCAL_CAUSAL_DISPATCH_ONLY' as const};
+    const initialRejected=budget.rejected,initialFailed=budget.failed;
+    const reject=(reason:string):BoundedEventReceipt=>{budget.rejected++;return {...base,state:'REJECTED',listenerCount:0,completed:0,failed:0,reason,rejectedDescendants:0};};
+    if(path.includes(String(event)))return reject('EVENT_CAUSAL_REENTRY');
+    if(path.length>=MAX_CAUSAL_DEPTH||budget.count>=MAX_CAUSAL_DISPATCHES)return reject('EVENT_CAUSAL_BUDGET');
+    if(Date.now()>budget.deadline)return reject('EVENT_CAUSAL_DEADLINE');
+    const listeners=this.listeners.get(event)??[];
+    if(listeners.length>MAX_CAUSAL_LISTENERS)return reject('EVENT_LISTENER_BOUND');
+    budget.count++;
+    this.logEvent(event,this.snapshotEvent(event,data));
+    if(!listeners.length)return {...base,state:'NO_SUBSCRIBERS',listenerCount:0,completed:0,failed:0,rejectedDescendants:0};
+    const copy=[...listeners],nextPath=Object.freeze([...path,String(event)]);
+    // Same once-consumption semantics as the historic emitter.
+    this.listeners.set(event,listeners.filter(sub=>!sub.once));
+    let completed=0,failed=0;
+    const ctx:BoundedEventContext=Object.freeze({traceId:budget.traceId,path:nextPath,emit:<T extends keyof AeternumEvents>(child:T,payload:AeternumEvents[T])=>this.dispatchBounded(child,payload,budget,nextPath)});
+    await Promise.allSettled(copy.map(async sub=>{
+      try{await sub.callback(this.snapshotEvent(event,data),ctx);completed++;}
+      catch(error){failed++;budget.failed++;console.error('[EventBus bounded]',event,error);
+        if(event!=='system:error')await this.dispatchBounded('system:error',{error:error instanceof Error?error.message:'Unknown error',context:'Bounded EventBus listener for '+String(event)},budget,nextPath);
+      }
+    }));
+    const rejectedDescendants=budget.rejected-initialRejected;
+    return {...base,state:failed||rejectedDescendants||budget.failed>initialFailed?'PARTIAL':'DELIVERED',listenerCount:copy.length,completed,failed,rejectedDescendants};
   }
   off<K extends keyof AeternumEvents>(event: K): void { this.listeners.delete(event); }
   clear(): void { this.listeners.clear(); }

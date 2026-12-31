@@ -5,11 +5,74 @@ concurrency:
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'feat/ccro-horta-v3-attested-remote-20261230'
+    paths:
+      - 'src/core/hortaCore.ts'
+      - 'src/core/EventBus.ts'
+      - 'src/core/eventBus.ts'
+      - 'src/core/mesh/FederatedCirculationReceiver.ts'
+      - 'src/core/mesh/N01FederatedEventBridge.ts'
+      - 'scripts/n01-eventbus-causal-boundary.test.mjs'
+      - 'src/core/mesh/FederatedCausalChain.ts'
+      - 'scripts/n01-tagged-causal-chain.test.mjs'
+      - 'src/core/mesh/HortaCore*'
+      - 'scripts/n01-sandhi-*.mjs'
+      - 'scripts/n01-horta-v3-attestation.test.mjs'
+      - 'scripts/sara-origin-circulation*.mjs'
+      - 'scripts/sara-federation.mjs'
+      - 'scripts/n01-ts-extension-loader.mjs'
+      - '.github/workflows/horta-core-continuity.yml'
 
 permissions:
   contents: read
 jobs:
+  n01-native-horta-boundary:
+    name: N01 local HortaCore signed reference and relay boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test existing local native mechanisms and signed fixture boundaries
+        run: >-
+          node --experimental-transform-types --loader ./scripts/n01-ts-extension-loader.mjs --test
+          scripts/n01-horta-v3-attestation.test.mjs
+          scripts/n01-sandhi-horta.test.mjs
+          scripts/n01-sandhi-legacy.test.mjs
+          scripts/sara-origin-circulation.test.mjs
+
+  n01-eventbus-causal-boundary:
+    name: N01 exact baseline and bounded causal EventBus local proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install existing N01 locked dependencies, no lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/checkout@v4
+        with:
+          ref: 0adc333fc2768930104024f51505507447337ab8
+          path: .event-baseline
+          sparse-checkout: src/core
+          persist-credentials: false
+      - name: Reproduce finite old defect and exercise repaired native local EventBus and owner receiver
+        env:
+          N01_EVENT_BASELINE: ${{ github.workspace }}/.event-baseline
+        run: node --experimental-transform-types --loader ./scripts/n01-ts-extension-loader.mjs --test scripts/n01-eventbus-causal-boundary.test.mjs scripts/n01-tagged-causal-chain.test.mjs
+
   verify:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
