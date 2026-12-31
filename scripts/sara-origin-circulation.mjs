@@ -2,7 +2,7 @@
  * SARA/CCRO keys remain only at actual origin and owner; gateway never signs owner receipts. */
 export const SARA_ORIGIN_CIRCULATION='sara.origin.circulation@1.0.0';
 const caps=new Set(['soul.event.deliver@1.0.0','soul.vagus.regulate@1.0.0']);
-export async function relayOriginCirculation(message,{base=process.env.SARA_SERVICE_URL||process.env.SARA_BASE_URL,token=process.env.SARA_SERVICE_TOKEN||process.env.SARA_API_TOKEN,fetcher=fetch}={}){
+export async function relayOriginCirculation(message,{base=process.env.SARA_SERVICE_URL||process.env.SARA_BASE_URL,token=process.env.SARA_SERVICE_TOKEN||process.env.SARA_API_TOKEN,fetcher=fetch,observeAttestation}={}){
  const p=message?.payload,packet=p?.packet,corr=message?.correlationId;
  const logical=packet?.origin,mediator={SARA:'N01',CCRO:'N01',JEV:'N07'};
  const validSource=Object.hasOwn(mediator,logical)?process.env.SOUL_ORIGIN_CIRCULATION_V3_ENABLED==='true'&&message.source===mediator[logical]:/^N0[2-7]$/.test(message.source)&&packet?.origin===message.source;
@@ -14,7 +14,9 @@ export async function relayOriginCirculation(message,{base=process.env.SARA_SERV
  if(response.headers.get('X-Correlation-ID')!==corr)throw Error('CIRCULATION_CORRELATION');
  if(!response.ok){const e=Object.assign(Error('CIRCULATION_OWNER_REJECTED'),{status:response.status});throw e}
  const reader=response.body.getReader();let size=0;const chunks=[];try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>16384)throw Error('CIRCULATION_RECEIPT_BOUND');chunks.push(value)}}finally{await reader.cancel()}
- const r=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+ const responseBytes=Buffer.concat(chunks);
+ const r=JSON.parse(responseBytes.toString('utf8'));
  if(!r||Object.keys(r).length!==2||typeof r.receipt_b64!=='string'||r.receipt_b64.length>10924||typeof r.consumerProof!=='string'||!/^[a-f0-9]{64}$/.test(r.consumerProof))throw Error('CIRCULATION_RECEIPT_INVALID');
+ if(typeof observeAttestation==='function'){try{observeAttestation({message,requestBytes:Buffer.from(body),responseBytes,headers:response.headers});}catch{/* A reference failure cannot invalidate the original receipt. */}}
  return r;
 }
