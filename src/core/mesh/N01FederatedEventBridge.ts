@@ -31,7 +31,8 @@ export class N01FederatedEventBridge {
     const event:Observation={eventId:crypto.randomUUID(),origin:'N01',target,correlationId:crypto.randomUUID(),type:'soul.observation',data:snapshot};
     const pending:{delivery?:Delivery;invocations:number}={invocations:0};this.pending.set(event.eventId,pending);
     try{
-      await EventBus.emit('soul.federated.event.outbound',event);
+      const dispatch=await EventBus.emitBounded('soul.federated.event.outbound',event,event.correlationId);
+      if(dispatch.state==='PARTIAL'||dispatch.state==='REJECTED')console.warn(JSON.stringify({kind:'N01_EVENTBUS_LOCAL_DISPATCH_BOUNDARY',correlation_id:event.correlationId,state:dispatch.state,failed:dispatch.failed,rejected_descendants:dispatch.rejectedDescendants}));
       if(pending.invocations!==1||!pending.delivery)throw new Error('SOURCE_EVENT_SUBSCRIBER_FAILED');
       return {eventId:event.eventId,correlationId:event.correlationId,sourceSubscriberInvocations:pending.invocations,...pending.delivery};
     }finally{this.pending.delete(event.eventId);}

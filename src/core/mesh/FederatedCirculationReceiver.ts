@@ -80,7 +80,10 @@ export class N01CirculationReceiver {
    this.inflight++;const admissionToken=randomUUID();this.admitted.set(identifier,{token:admissionToken,correlation:m.correlationId});
    try{
       const delivery={payload:structuredClone(p),correlationId:m.correlationId,admissionToken};
-      if(event)await EventBus.emit('soul.federated.event.received',delivery);else this.regulate(delivery);
+      if(event){
+        const dispatch=await EventBus.emitBounded('soul.federated.event.received',delivery,m.correlationId);
+        if(dispatch.state==='PARTIAL'||dispatch.state==='REJECTED')console.warn(JSON.stringify({kind:'N01_EVENTBUS_LOCAL_DISPATCH_BOUNDARY',correlation_id:m.correlationId,state:dispatch.state,failed:dispatch.failed,rejected_descendants:dispatch.rejectedDescendants}));
+      }else this.regulate(delivery);
       const receipt=this.receipts.get(identifier);if(!receipt)throw err('CIRCULATION_SUBSCRIBER_UNCONFIRMED',502);
       // Observation cannot retry or revoke an already completed owner effect.
       if(this.sandhiPublisher){
